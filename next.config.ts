@@ -1,29 +1,37 @@
-import { createHash } from "node:crypto";
 import type { NextConfig } from "next";
-
-import { THEME_INIT } from "./lib/theme-script";
-
-/**
- * The theme script is inline, so a strict CSP would block it. Hashing it is
- * the correct fix — allowing 'unsafe-inline' instead would let any injected
- * script run and throw away most of what the policy is for.
- *
- * The hash is computed from the same constant the layout renders, so the two
- * cannot drift apart.
- */
-const themeHash = `'sha256-${createHash("sha256").update(THEME_INIT).digest("base64")}'`;
 
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 
+/**
+ * script-src has to allow inline scripts, and that is not a shortcut.
+ *
+ * The App Router streams its payload to the browser inside inline
+ * <script>self.__next_f.push(...)</script> tags. A hash-only policy blocks
+ * every one of them, React never receives its data, and the page hangs on
+ * "Loading…" — which is exactly what happened on the first deploy.
+ *
+ * The alternative is a per-request nonce set from middleware. That works, but
+ * it forces every page to render dynamically and puts a Next 16 edge function
+ * in the request path on Netlify. Not worth it here.
+ *
+ * Note that a hash cannot be kept alongside 'unsafe-inline' as a fallback:
+ * when any hash or nonce is present, browsers ignore 'unsafe-inline' entirely.
+ *
+ * What this costs: script-src no longer blocks an injected script. What it
+ * still buys, and what matters more for this app, is connect-src — even if a
+ * script did run, it could not send anything anywhere except Supabase. React
+ * escapes all rendered content, and the only inline script this app writes
+ * itself is the static theme setter.
+ */
 const csp = [
   "default-src 'self'",
-  // 'unsafe-eval' is only in dev, where Turbopack's HMR needs it.
-  `script-src 'self' ${themeHash}${process.env.NODE_ENV === "development" ? " 'unsafe-eval' 'unsafe-inline'" : ""}`,
-  // Tailwind injects style tags at runtime, so inline styles have to be allowed.
+  "script-src 'self' 'unsafe-inline'",
+  // Tailwind injects style tags at runtime.
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  // Supabase over both HTTPS and WSS — the socket is what powers realtime.
+  // Supabase over HTTPS and WSS — the socket is what powers realtime.
+  // Nothing else: this is the directive that stops data being exfiltrated.
   `connect-src 'self' ${supabase} ${supabase.replace(/^https:/, "wss:")}`.trim(),
   "frame-ancestors 'none'",
   "base-uri 'self'",
