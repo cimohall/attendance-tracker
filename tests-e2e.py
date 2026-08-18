@@ -229,9 +229,11 @@ st, _ = api("/api/class-days", body={"groupId": gid, "from": days[1], "type": "h
             token=member_tok)
 check("member cannot mark a holiday", st == 403, f"got {st}")
 
+# Holidays are app-level now: even the group's own owner is refused, which is
+# what stops a group inflating its own percentages.
 st, _ = api("/api/class-days", body={"groupId": gid, "from": days[1], "type": "holiday"},
             token=owner_tok)
-check("owner marks a holiday", st == 200, f"got {st}")
+check("group owner cannot mark a holiday either", st == 403, f"got {st}")
 
 st, _ = api(f"/api/groups/{gid}/members/{member_id}", "PATCH", {"role": "admin"}, token=member_tok)
 check("member cannot promote themselves", st == 403, f"got {st}")
@@ -241,7 +243,7 @@ check("owner promotes member to admin", st == 200, f"got {st}")
 
 st, _ = api("/api/class-days", body={"groupId": gid, "from": days[2], "type": "exam"},
             token=member_tok)
-check("new admin can now mark a day", st == 200, f"got {st}")
+check("promoted group admin still cannot mark a day", st == 403, f"got {st}")
 
 st, _ = api(f"/api/groups/{gid}/members/{member_id}", "PATCH", {"role": "owner"}, token=owner_tok)
 check("owner role cannot be handed out", st == 400, f"got {st}")

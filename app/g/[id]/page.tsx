@@ -98,6 +98,7 @@ export default function GroupDashboard() {
     me,
     stats,
     corrections,
+    isAppAdmin,
     loading,
     reload: reloadGroup,
   } = useGroupData(id, user?.id);
@@ -849,7 +850,7 @@ export default function GroupDashboard() {
                 <p className="mt-1 text-xs text-muted">
                   Excluded from everyone&apos;s percentage.
                 </p>
-                {isAdmin && (
+                {isAppAdmin ? (
                   <button
                     disabled={busy !== null}
                     onClick={clearDayType}
@@ -857,6 +858,10 @@ export default function GroupDashboard() {
                   >
                     Remove this marker
                   </button>
+                ) : (
+                  <p className="mt-3 text-[11px] text-muted">
+                    Only the app admins can change this day.
+                  </p>
                 )}
               </div>
             ) : openIsWeeklyOff ? (
@@ -927,21 +932,33 @@ export default function GroupDashboard() {
                   })}
                 </div>
 
-                {isAdmin && (
+                {/* Marking a day off changes every student's denominator at
+                    once, so it sits with app admins rather than with whoever
+                    happens to own the group. Group admins still see the
+                    control, greyed out, with the reason — hiding it entirely
+                    would just look like a missing feature. */}
+                {(isAppAdmin || isAdmin) && (
                   <div className="mt-3 shrink-0 border-t border-line pt-3">
                     <p className="text-xs text-muted">Mark this day for everyone:</p>
                     <div className="mt-2 grid grid-cols-2 gap-2">
                       {(["holiday", "exam"] as DayType[]).map((t) => (
                         <button
                           key={t}
-                          disabled={busy !== null}
+                          disabled={!isAppAdmin || busy !== null}
                           onClick={() => setDayType(t)}
-                          className="pressable hover-lift rounded-xl border border-line py-2 text-xs font-medium hover:border-line-strong disabled:opacity-50"
+                          title={isAppAdmin ? undefined : "Only app admins can set this"}
+                          className="pressable hover-lift rounded-xl border border-line py-2 text-xs font-medium hover:border-line-strong disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line"
                         >
                           {DAY_TYPE_META[t].label}
                         </button>
                       ))}
                     </div>
+                    {!isAppAdmin && (
+                      <p className="mt-2 text-[11px] text-muted">
+                        Holidays and exams are set by the app admins, so one group
+                        can&apos;t change its own percentages. Ask them to add the day.
+                      </p>
+                    )}
                   </div>
                 )}
               </>

@@ -161,16 +161,23 @@ Optional per group: `allowed_email_domain`, e.g. only `@school.edu.in`.
 
 ## Roles
 
-| | Mark attendance | Holidays / exams | Approve joins | Read every group's audit |
+| | Mark attendance | Approve joins, promote admins | Holidays / exams | Read every group's audit |
 |---|---|---|---|---|
 | Member | ✓ (subject to each student's policy) | | | |
-| Owner | ✓ | ✓ | ✓ | |
-| App admin | | | | ✓ (read-only) |
+| Group admin | ✓ | approve joins only | | |
+| Group owner | ✓ | ✓ | | |
+| App admin | | | ✓ | ✓ |
 
-An app admin can watch everything and change nothing — acting on a group still
-requires being its owner, so the account never becomes a way around group rules.
-Admins are rows in `app_admins`, a table with no RLS policies at all, so the
-client can neither read who they are nor add itself.
+Holidays and exams are the one write held above the group. They remove a day
+from every student's denominator at once, so leaving them with group owners
+would mean anyone who creates a group can inflate their own attendance by
+marking a month off. Group owners and admins still see the control, disabled,
+with the reason.
+
+Everything else an app admin can do is read-only, and app admins are rows in
+`app_admins` — a table with no RLS policies at all, so the client can neither
+read who is on it nor add itself. The only way onto the list is an INSERT run
+against the database directly.
 
 ---
 

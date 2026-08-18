@@ -35,6 +35,26 @@ export async function requireAdmin(
   return m;
 }
 
+/**
+ * App-wide authority. Checked against app_admins, a table with no RLS policies
+ * at all, so the client can neither read who is on it nor add itself — the
+ * only way onto the list is a row inserted straight into the database.
+ */
+export async function requireAppAdmin(userId: string): Promise<void> {
+  const { data } = await supabaseAdmin()
+    .from("app_admins")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (!data) {
+    throw forbidden(
+      "not_app_admin",
+      "Only an app admin can mark non-teaching days",
+    );
+  }
+}
+
 export async function requireOwner(
   userId: string,
   groupId: string,
