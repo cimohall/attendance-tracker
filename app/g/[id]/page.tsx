@@ -137,21 +137,33 @@ export default function GroupDashboard() {
   const stripSettled = useRef(false);
 
   useEffect(() => {
-    const strip = stripRef.current;
-    const btn = activeMonthRef.current;
-    if (!strip || !btn) return;
+    // While loading, the component returns early and the strip is not in the
+    // DOM at all — so this has to wait for that, or it runs against null refs
+    // once and never again, because `month` has not changed by the time the
+    // strip finally mounts.
+    if (authLoading || loading) return;
 
-    const left = btn.offsetLeft - strip.clientWidth / 2 + btn.clientWidth / 2;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // One frame later, so the measurements come from a laid-out strip rather
+    // than one that has just been inserted.
+    const frame = requestAnimationFrame(() => {
+      const strip = stripRef.current;
+      const btn = activeMonthRef.current;
+      if (!strip || !btn) return;
 
-    // Land in place on first paint; animate only for later month changes, so
-    // opening the page does not start with something sliding.
-    strip.scrollTo({
-      left,
-      behavior: stripSettled.current && !reduced ? "smooth" : "auto",
+      const left = btn.offsetLeft - strip.clientWidth / 2 + btn.clientWidth / 2;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Land in place on first paint; animate only for later month changes, so
+      // opening the page does not start with something sliding.
+      strip.scrollTo({
+        left,
+        behavior: stripSettled.current && !reduced ? "smooth" : "auto",
+      });
+      stripSettled.current = true;
     });
-    stripSettled.current = true;
-  }, [month]);
+
+    return () => cancelAnimationFrame(frame);
+  }, [month, authLoading, loading]);
 
   /**
    * Marks applied locally the instant they are tapped, before the server has
