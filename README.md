@@ -1,4 +1,4 @@
-# Roll Call
+# Attendo
 
 Shared attendance tracker for a school or college class. Anyone in a group can mark or fix
 anyone's attendance — so if you forget, a friend can fill it in — but getting
@@ -18,7 +18,7 @@ safety net rather than restrictions.
 2. **Project Settings → API** — copy the Project URL, the `anon` key and the
    `service_role` key
 3. **SQL Editor** → run each migration in `supabase/migrations/` **in order**
-   (`0001` → `0006`). Each one is safe to run more than once.
+   (`0001` → `0008`). Each one is safe to run more than once.
 
 ### 2. 🚨 Email — do not skip this
 
@@ -161,12 +161,15 @@ Optional per group: `allowed_email_domain`, e.g. only `@school.edu.in`.
 
 ## Roles
 
-| | Mark attendance | Approve joins, promote admins | Holidays / exams | Read every group's audit |
+| | Mark attendance | Approve joins | Holidays / exams | Read every group's audit |
 |---|---|---|---|---|
 | Member | ✓ (subject to each student's policy) | | | |
-| Group admin | ✓ | approve joins only | | |
 | Group owner | ✓ | ✓ | | |
 | App admin | | | ✓ | ✓ |
+
+A group has an owner and members, and nothing in between. The middle rank only
+ever existed so holidays and joins were not blocked on one person; holidays
+moved above the group entirely, which left it with too little to justify.
 
 Holidays and exams are the one write held above the group. They remove a day
 from every student's denominator at once, so leaving them with group owners

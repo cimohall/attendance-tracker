@@ -7,14 +7,14 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Roll Call",
-    template: "%s · Roll Call",
+    default: "Attendo",
+    template: "%s · Attendo",
   },
   description: "Track your class attendance together — mark it, fix it, and see where your percentage stands",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    title: "Roll Call",
+    title: "Attendo",
     statusBarStyle: "default",
   },
   icons: {

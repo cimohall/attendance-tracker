@@ -152,3 +152,12 @@ export type AuditEntry = {
   action: string;
   at: string;
 };
+
+/** `admin_people` view — rows only for app admins. */
+export type AdminPerson = {
+  user_id: string;
+  display_name: string;
+  email: string | null;
+  group_count: number;
+  is_app_admin: boolean;
+};

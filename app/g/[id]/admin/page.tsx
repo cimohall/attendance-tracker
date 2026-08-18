@@ -91,7 +91,7 @@ export default function AdminPage() {
     setBusy(null);
   }
 
-  async function updateMember(m: GroupMember, patch: { canUndo?: boolean; role?: string }) {
+  async function updateMember(m: GroupMember, patch: { canUndo?: boolean }) {
     setBusy(m.user_id);
     setError(null);
     try {
@@ -104,17 +104,16 @@ export default function AdminPage() {
   }
 
   const me = members.find((m) => m.user_id === user?.id);
-  const isAdmin = me?.role === "owner" || me?.role === "admin";
   const isOwner = me?.role === "owner";
 
   if (!group) return <main className="grid min-h-dvh place-items-center">
         <span className="a-shimmer text-muted">Loading…</span>
       </main>;
-  if (!isAdmin) {
+  if (!isOwner) {
     return (
       <main className="grid min-h-dvh place-items-center px-6 text-center">
         <div>
-          <p className="text-muted">This page is for admins only.</p>
+          <p className="text-muted">This page is for the group owner only.</p>
           <Link href={`/g/${id}`} className="mt-3 inline-block font-medium text-primary">
             Back
           </Link>
@@ -197,10 +196,9 @@ export default function AdminPage() {
             Members
           </h2>
           <p className="mt-1 text-xs text-muted">
-            An <strong>admin</strong> can mark holidays and approve people who want
-            to join — useful so the group is not stuck when you are busy.{" "}
-            <strong>Undo</strong> is the one-tap reversal in History; everyone can
-            read the History either way.
+            <strong>Undo</strong> is the one-tap reversal in History. Everyone can
+            read the History either way — this only decides who can put an old
+            value back with a single tap.
           </p>
 
           <ul className="mt-2 space-y-1.5">
@@ -225,40 +223,23 @@ export default function AdminPage() {
                         ambiguous — it could be the state or what tapping does. */}
                     <span className="mt-0.5 block text-[11px] text-muted">
                       {isSelf ? (
-                        "Owner — full access"
+                        "Owner"
                       ) : (
-                        <>
-                          <span className={m.role === "admin" ? "text-primary" : ""}>
-                            {m.role === "admin" ? "Admin" : "Member"}
-                          </span>
-                          {" · "}
-                          <span className={m.can_undo ? "text-emerald-600" : ""}>
-                            {m.can_undo ? "can undo" : "cannot undo"}
-                          </span>
-                        </>
+                        <span className={m.can_undo ? "text-emerald-600" : ""}>
+                          {m.can_undo ? "Can undo" : "Cannot undo"}
+                        </span>
                       )}
                     </span>
                   </span>
 
                   {!isSelf && (
-                    <div className="flex shrink-0 items-center gap-4">
-                      <Toggle
-                        label="Admin"
-                        on={m.role === "admin"}
-                        busy={busy === m.user_id}
-                        name={m.display_name}
-                        onToggle={() =>
-                          updateMember(m, { role: m.role === "admin" ? "member" : "admin" })
-                        }
-                      />
-                      <Toggle
-                        label="Undo"
-                        on={m.can_undo}
-                        busy={busy === m.user_id}
-                        name={m.display_name}
-                        onToggle={() => updateMember(m, { canUndo: !m.can_undo })}
-                      />
-                    </div>
+                    <Toggle
+                      label="Undo"
+                      on={m.can_undo}
+                      busy={busy === m.user_id}
+                      name={m.display_name}
+                      onToggle={() => updateMember(m, { canUndo: !m.can_undo })}
+                    />
                   )}
                 </li>
               );

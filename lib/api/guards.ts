@@ -24,17 +24,6 @@ export async function requireMember(
   return data as GroupMember;
 }
 
-export async function requireAdmin(
-  userId: string,
-  groupId: string,
-): Promise<GroupMember> {
-  const m = await requireMember(userId, groupId);
-  if (m.role !== "owner" && m.role !== "admin") {
-    throw forbidden("not_admin", "Only an admin can do this");
-  }
-  return m;
-}
-
 /**
  * App-wide authority. Checked against app_admins, a table with no RLS policies
  * at all, so the client can neither read who is on it nor add itself — the
@@ -110,7 +99,7 @@ export async function canEditStudent(
     case "everyone":
       return true;
     case "admins":
-      return actor.role === "owner" || actor.role === "admin";
+      return actor.role === "owner";
     case "allowlist": {
       const { data } = await admin
         .from("student_editors")

@@ -25,7 +25,7 @@ export function canEditStudent(
     case "everyone":
       return true;
     case "admins":
-      return me.role === "owner" || me.role === "admin";
+      return me.role === "owner";
     case "allowlist":
     case "only_me":
       return false;

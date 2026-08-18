@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { withAuth } from "@/lib/api/auth";
-import { requireAdmin } from "@/lib/api/guards";
+import { requireOwner } from "@/lib/api/guards";
 import { json, notFound } from "@/lib/api/http";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -19,7 +19,7 @@ export const POST = withAuth<z.infer<typeof Body>, Params>(
   Body,
   async ({ user, body, params }) => {
     const admin = supabaseAdmin();
-    const actor = await requireAdmin(user.id, params.id);
+    const actor = await requireOwner(user.id, params.id);
 
     const { data: request } = await admin
       .from("join_requests")

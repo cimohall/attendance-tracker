@@ -17,7 +17,7 @@ const OPTIONS: { value: EditPolicy; title: string; desc: string }[] = [
   },
   {
     value: "admins",
-    title: "Only me + admins",
+    title: "Only me + the group owner",
     desc: "Everyone else can see it but not change it. They can still suggest a correction.",
   },
   {

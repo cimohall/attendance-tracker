@@ -127,7 +127,7 @@ export default function GroupDashboard() {
 
   const isClass = view === "class";
   const student = isClass ? null : (students.find((s) => s.id === view) ?? null);
-  const isAdmin = me?.role === "owner" || me?.role === "admin";
+  const isOwner = me?.role === "owner";
 
   const grid = useMemo(() => buildMonthGrid(month), [month]);
 
@@ -376,7 +376,7 @@ export default function GroupDashboard() {
     { href: `/g/${id}/history`, label: "History", Icon: IconHistory },
     { href: `/g/${id}/report`, label: "Report", Icon: IconReport },
     { href: `/g/${id}/me`, label: "Settings", Icon: IconPrivacy },
-    ...(isAdmin ? [{ href: `/g/${id}/admin`, label: "Admin", Icon: IconAdmin }] : []),
+    ...(isOwner ? [{ href: `/g/${id}/admin`, label: "Admin", Icon: IconAdmin }] : []),
   ];
 
   // Register order — roll number first, names only to break ties.
@@ -937,7 +937,7 @@ export default function GroupDashboard() {
                     happens to own the group. Group admins still see the
                     control, greyed out, with the reason — hiding it entirely
                     would just look like a missing feature. */}
-                {(isAppAdmin || isAdmin) && (
+                {(isAppAdmin || isOwner) && (
                   <div className="mt-3 shrink-0 border-t border-line pt-3">
                     <p className="text-xs text-muted">Mark this day for everyone:</p>
                     <div className="mt-2 grid grid-cols-2 gap-2">

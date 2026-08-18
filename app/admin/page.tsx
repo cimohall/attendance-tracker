@@ -8,7 +8,8 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { STATUS_META, formatDate } from "@/lib/attendance";
 import { useSession } from "@/lib/hooks/useSession";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import type { AdminGroup, AttStatus, AuditEntry } from "@/lib/types";
+import { api, ApiClientError } from "@/lib/api-client";
+import type { AdminGroup, AdminPerson, AttStatus, AuditEntry } from "@/lib/types";
 
 function ago(iso: string): string {
   const secs = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
@@ -49,7 +50,10 @@ export default function AppAdminPage() {
 
   const [groups, setGroups] = useState<AdminGroup[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [people, setPeople] = useState<AdminPerson[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) router.replace("/login");
@@ -60,12 +64,14 @@ export default function AppAdminPage() {
     const supabase = supabaseBrowser();
     // Both views return nothing unless the account is an app admin, so there
     // is no separate "am I allowed" round trip.
-    const [g, a] = await Promise.all([
+    const [g, a, p] = await Promise.all([
       supabase.from("admin_groups").select("*").order("created_at"),
       supabase.from("admin_audit").select("*").order("at", { ascending: false }).limit(300),
+      supabase.from("admin_people").select("*").order("display_name"),
     ]);
     setGroups((g.data ?? []) as AdminGroup[]);
     setAudit((a.data ?? []) as AuditEntry[]);
+    setPeople((p.data ?? []) as AdminPerson[]);
     setLoading(false);
   }, [user]);
 
@@ -81,7 +87,19 @@ export default function AppAdminPage() {
     );
   }
 
-  if (!groups.length && !audit.length) {
+  async function setAppAdmin(person: AdminPerson, isAdmin: boolean) {
+    setBusy(person.user_id);
+    setError(null);
+    try {
+      await api.patch(`/api/admin/admins/${person.user_id}`, { isAdmin });
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "That didn't work");
+    }
+    setBusy(null);
+  }
+
+  if (!groups.length && !audit.length && !people.length) {
     return (
       <main className="grid min-h-dvh place-items-center px-6 text-center">
         <div>
@@ -157,6 +175,79 @@ export default function AppAdminPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
+          App admins
+        </h2>
+        <p className="mt-1 text-xs text-muted">
+          App admins are the only people who can mark holidays and exams — the one
+          change that moves every student&apos;s percentage at once. Everything else
+          they see here is read-only.
+        </p>
+
+        {people.length === 0 ? (
+          <p className="mt-2 rounded-2xl border border-dashed border-line-strong p-6 text-center text-xs text-muted">
+            Nobody has joined a group yet.
+          </p>
+        ) : (
+          <ul className="mt-2 space-y-1.5">
+            {people.map((p) => {
+              const isSelf = p.user_id === user?.id;
+              return (
+                <li
+                  key={p.user_id}
+                  className="flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm shadow-soft"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">
+                      {p.display_name}
+                      {isSelf && (
+                        <span className="ml-1.5 rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                          YOU
+                        </span>
+                      )}
+                    </span>
+                    <span className="block truncate text-[11px] text-muted">
+                      {p.email} · {p.group_count} group{p.group_count === 1 ? "" : "s"}
+                    </span>
+                  </span>
+
+                  {isSelf ? (
+                    /* No self-revoke: nothing in the app can add an app admin
+                       back, so a mis-tap here would lock everyone out of the
+                       highest permission the app has. */
+                    <span className="shrink-0 text-xs text-emerald-600">App admin</span>
+                  ) : (
+                    <button
+                      role="switch"
+                      aria-checked={p.is_app_admin}
+                      aria-label={`App admin for ${p.display_name}`}
+                      disabled={busy === p.user_id}
+                      onClick={() => setAppAdmin(p, !p.is_app_admin)}
+                      className={`pressable relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+                        p.is_app_admin ? "bg-emerald-600" : "bg-line-strong"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-soft transition-[left] duration-200 ${
+                          p.is_app_admin ? "left-[1.375rem]" : "left-0.5"
+                        }`}
+                      />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {error && (
+          <p className="mt-3 rounded-xl bg-rose-500/12 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">
+            {error}
+          </p>
+        )}
       </section>
 
       <section className="mt-8">

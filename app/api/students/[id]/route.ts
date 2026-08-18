@@ -32,7 +32,7 @@ export const PATCH = withAuth<z.infer<typeof Body>, Params>(
 
     const member = await requireMember(user.id, student.group_id);
     const isSelf = member.student_id === student.id;
-    const isAdmin = member.role === "owner" || member.role === "admin";
+    const isOwner = member.role === "owner";
 
     // Only you can change your own privacy setting — not even an admin.
     if ((body.editPolicy || body.editors) && !isSelf) {
@@ -41,8 +41,8 @@ export const PATCH = withAuth<z.infer<typeof Body>, Params>(
         "Only the student this attendance belongs to can change that setting",
       );
     }
-    if ((body.name || body.rollNo !== undefined || body.isActive !== undefined) && !isSelf && !isAdmin) {
-      throw forbidden("not_admin", "Only an admin or the student can change the roster");
+    if ((body.name || body.rollNo !== undefined || body.isActive !== undefined) && !isSelf && !isOwner) {
+      throw forbidden("not_admin", "Only the group owner or the student can change the roster");
     }
 
     const patch: Record<string, unknown> = {};

@@ -1,6 +1,6 @@
 {
-  "name": "Roll Call",
-  "short_name": "Roll Call",
+  "name": "Attendo",
+  "short_name": "Attendo",
   "description": "Track your class attendance together",
   "start_url": "/",
   "scope": "/",
