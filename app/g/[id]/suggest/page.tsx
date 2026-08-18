@@ -18,7 +18,7 @@ function SuggestForm() {
   const studentId = search.get("student") ?? "";
   const date = search.get("date") ?? todayISO();
 
-  const { group, students, loading } = useGroupData(id, date, user?.id);
+  const { group, students, loading } = useGroupData(id, user?.id);
   const student = students.find((s) => s.id === studentId);
 
   const [status, setStatus] = useState<AttStatus>("present");

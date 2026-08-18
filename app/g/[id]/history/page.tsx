@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { api, ApiClientError } from "@/lib/api-client";
 import { STATUS_META, formatDate } from "@/lib/attendance";
+import { useSession } from "@/lib/hooks/useSession";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { AttStatus, AuditEntry, Group } from "@/lib/types";
 
@@ -47,16 +48,18 @@ const ACTION_LABEL: Record<string, string> = {
 
 export default function HistoryPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useSession();
 
   const [group, setGroup] = useState<Group | null>(null);
   const [entries, setEntries] = useState<AuditEntry[]>([]);
+  const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const supabase = supabaseBrowser();
-    const [g, l] = await Promise.all([
+    const [g, l, m] = await Promise.all([
       supabase.from("groups").select("*").eq("id", id).maybeSingle(),
       supabase
         .from("attendance_log")
@@ -64,11 +67,20 @@ export default function HistoryPage() {
         .eq("group_id", id)
         .order("at", { ascending: false })
         .limit(200),
+      user
+        ? supabase
+            .from("group_members")
+            .select("role")
+            .eq("group_id", id)
+            .eq("user_id", user.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
     setGroup((g.data as Group) ?? null);
     setEntries((l.data ?? []) as AuditEntry[]);
+    setIsOwner((m.data as { role?: string } | null)?.role === "owner");
     setLoading(false);
-  }, [id]);
+  }, [id, user]);
 
   useEffect(() => {
     void load();
@@ -125,6 +137,7 @@ export default function HistoryPage() {
       <h1 className="mt-1 text-2xl font-bold tracking-tight">History</h1>
       <p className="mt-1 text-sm text-muted">
         Every change, newest first. Nothing here can be edited or deleted.
+        {!isOwner && " Only the group owner can undo."}
       </p>
 
       {entries.length === 0 ? (
@@ -134,9 +147,10 @@ export default function HistoryPage() {
       ) : (
         <ul className="mt-5 space-y-1.5">
           {entries.map((e, i) => {
-            // Only attendance rows carry enough to reverse; group/member
-            // events are recorded but not undoable.
-            const canUndo = !!e.student_id && !!e.date;
+            // Only attendance rows carry enough to reverse, and undo is the
+            // owner's call — everyone else reads the history without acting
+            // on it.
+            const canUndo = isOwner && !!e.student_id && !!e.date;
             return (
               <li
                 key={e.id}
@@ -145,7 +159,7 @@ export default function HistoryPage() {
               >
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    {canUndo ? (
+                    {e.student_id && e.date ? (
                       <>
                         <p className="text-sm">
                           <span className="font-medium">{e.actor_name ?? "Someone"}</span>{" "}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { api, ApiClientError } from "@/lib/api-client";
@@ -93,7 +93,7 @@ export default function GroupDashboard() {
     corrections,
     loading,
     reload: reloadGroup,
-  } = useGroupData(id, today, user?.id);
+  } = useGroupData(id, user?.id);
   const { records, byStudentDate, classDays, sessionDays, reload } = useMonthData(id, month);
 
   /** Requests waiting on ME — nobody else can act on these. */
@@ -123,18 +123,61 @@ export default function GroupDashboard() {
 
   const grid = useMemo(() => buildMonthGrid(month), [month]);
 
+  /**
+   * Marks applied locally the instant they are tapped, before the server has
+   * answered. A write goes to a serverless function and back, which can take a
+   * second or more on a cold start — long enough for the app to feel broken.
+   *
+   * Keyed `${studentId}|${iso}`. Entries are dropped once the reloaded data
+   * agrees with them, and rolled back if the write fails.
+   */
+  const [pending, setPending] = useState<Map<string, AttStatus>>(new Map());
+
+  const statusFor = useCallback(
+    (studentId: string, iso: string): AttStatus | undefined =>
+      pending.get(`${studentId}|${iso}`) ??
+      byStudentDate.get(`${studentId}|${iso}`)?.status,
+    [pending, byStudentDate],
+  );
+
+  // Once the server data matches an optimistic entry, it has served its
+  // purpose — keeping it would mean a stale value survives a later change
+  // made on somebody else's device.
+  useEffect(() => {
+    setPending((prev) => {
+      if (prev.size === 0) return prev;
+      const next = new Map(prev);
+      for (const [key, status] of prev) {
+        if (byStudentDate.get(key)?.status === status) next.delete(key);
+      }
+      return next.size === prev.size ? prev : next;
+    });
+  }, [byStudentDate]);
+
   /** date → how many of each status that day, across the whole roster. */
   const perDay = useMemo(() => {
     const m = new Map<string, { present: number; absent: number; leave: number }>();
-    for (const r of records) {
-      const e = m.get(r.date) ?? { present: 0, absent: 0, leave: 0 };
-      if (r.status === "present") e.present++;
-      else if (r.status === "absent") e.absent++;
+    const seen = new Set<string>();
+
+    const bump = (date: string, status: AttStatus) => {
+      const e = m.get(date) ?? { present: 0, absent: 0, leave: 0 };
+      if (status === "present") e.present++;
+      else if (status === "absent") e.absent++;
       else e.leave++;
-      m.set(r.date, e);
+      m.set(date, e);
+    };
+
+    // Optimistic entries win, so a tap shows up in the day's bar immediately.
+    for (const [key, status] of pending) {
+      seen.add(key);
+      bump(key.split("|")[1], status);
+    }
+    for (const r of records) {
+      if (seen.has(`${r.student_id}|${r.date}`)) continue;
+      bump(r.date, r.status);
     }
     return m;
-  }, [records]);
+  }, [records, pending]);
 
   /**
    * A class-wide day marker outranks everything, then the weekly rule — the
@@ -152,12 +195,12 @@ export default function GroupDashboard() {
         return c ? { kind: "counts", ...c } : { kind: "empty" };
       }
 
-      const rec = byStudentDate.get(`${view}|${iso}`);
-      if (rec) return { kind: "status", status: rec.status };
+      const st = statusFor(view, iso);
+      if (st) return { kind: "status", status: st };
       if (sessionDays.has(iso)) return { kind: "unmarked" };
       return { kind: "empty" };
     };
-  }, [classDays, perDay, byStudentDate, sessionDays, view, isClass]);
+  }, [classDays, perDay, statusFor, sessionDays, view, isClass]);
 
   const summary = useMemo(() => {
     let present = 0, absent = 0, leave = 0, offDays = 0, unmarked = 0;
@@ -190,26 +233,39 @@ export default function GroupDashboard() {
     return { avg, below, counted: withPct.length };
   }, [stats, group]);
 
+  /**
+   * The square changes colour on tap, then the write goes out. Nothing here
+   * blocks on the round trip, so marking a whole class stays as fast as you
+   * can press — and a failed write puts the old value straight back.
+   */
   async function mark(studentId: string, status: AttStatus, confirmBulk = false) {
     if (!openDay) return;
-    setBusy(studentId);
+    const key = `${studentId}|${openDay}`;
+    const previous = pending.get(key);
+
+    setPending((p) => new Map(p).set(key, status));
     setError(null);
+
     try {
       await api.post("/api/attendance", {
         groupId: id, studentId, date: openDay, status, confirmBulk,
       });
-      await reload();
+      // Realtime refreshes everyone else; this keeps totals current here.
+      void reload();
     } catch (err) {
+      setPending((p) => {
+        const next = new Map(p);
+        if (previous) next.set(key, previous);
+        else next.delete(key);
+        return next;
+      });
+
       if (err instanceof ApiClientError && err.code === "confirm_bulk") {
-        if (confirm(err.message)) {
-          setBusy(null);
-          return mark(studentId, status, true);
-        }
+        if (confirm(err.message)) return mark(studentId, status, true);
       } else {
         setError(err instanceof ApiClientError ? err.message : "Could not save");
       }
     }
-    setBusy(null);
   }
 
   async function setDayType(type: DayType) {
@@ -764,7 +820,9 @@ export default function GroupDashboard() {
               <>
                 <div className="-mx-1 mt-3 min-h-0 flex-1 space-y-1.5 overflow-y-auto px-1">
                   {sheetStudents.map((s) => {
-                    const rec = byStudentDate.get(`${s.id}|${openDay}`);
+                    // statusFor, not the raw record, so a tap lights up the
+                    // button before the write has come back.
+                    const current = statusFor(s.id, openDay);
                     const editable = canEditStudent(me, s, members);
                     const isMe = s.id === me?.student_id;
                     return (
@@ -783,11 +841,10 @@ export default function GroupDashboard() {
                             {(["present", "absent", "leave"] as AttStatus[]).map((st) => (
                               <button
                                 key={st}
-                                disabled={busy === s.id}
                                 onClick={() => mark(s.id, st)}
                                 aria-label={`${s.name}: ${STATUS_META[st].label}`}
-                                className={`pressable h-9 w-9 rounded-lg border text-xs font-bold disabled:opacity-40 ${
-                                  rec?.status === st
+                                className={`pressable h-9 w-9 rounded-lg border text-xs font-bold ${
+                                  current === st
                                     ? STATUS_META[st].className
                                     : "border-line bg-card text-muted"
                                 }`}
@@ -798,9 +855,9 @@ export default function GroupDashboard() {
                           </div>
                         ) : (
                           <div className="flex shrink-0 items-center gap-1.5">
-                            {rec && (
-                              <span className={`rounded-lg px-2 py-1 text-[11px] font-medium ${STATUS_META[rec.status].className}`}>
-                                {STATUS_META[rec.status].label}
+                            {current && (
+                              <span className={`rounded-lg px-2 py-1 text-[11px] font-medium ${STATUS_META[current].className}`}>
+                                {STATUS_META[current].label}
                               </span>
                             )}
                             <Link

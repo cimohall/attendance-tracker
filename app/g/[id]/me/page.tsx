@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { api, ApiClientError } from "@/lib/api-client";
-import { todayISO } from "@/lib/attendance";
 import { useGroupData } from "@/lib/hooks/useGroupData";
 import { useSession } from "@/lib/hooks/useSession";
 import type { EditPolicy } from "@/lib/types";
@@ -31,7 +30,7 @@ const OPTIONS: { value: EditPolicy; title: string; desc: string }[] = [
 export default function PrivacyPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useSession();
-  const { group, students, me, loading, reload } = useGroupData(id, todayISO(), user?.id);
+  const { group, students, me, loading, reload } = useGroupData(id, user?.id);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

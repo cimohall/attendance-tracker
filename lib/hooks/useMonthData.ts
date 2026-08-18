@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { isWeeklyOff, monthRange } from "@/lib/attendance";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -60,23 +60,35 @@ export function useMonthData(groupId: string, month: string): MonthData {
     void reload();
   }, [reload]);
 
+  /**
+   * Coalesce bursts of realtime events into one refresh — marking a whole
+   * class fires one event per student, and reloading the month for each of
+   * them is what makes the app feel stuck.
+   */
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const supabase = supabaseBrowser();
+    const queue = () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void reload(), 400);
+    };
+
     const channel = supabase
       .channel(`month:${groupId}:${month}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "attendance", filter: `group_id=eq.${groupId}` },
-        () => void reload(),
+        queue,
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "class_days", filter: `group_id=eq.${groupId}` },
-        () => void reload(),
+        queue,
       )
       .subscribe();
 
     return () => {
+      if (timer.current) clearTimeout(timer.current);
       void supabase.removeChannel(channel);
     };
   }, [groupId, month, reload]);
