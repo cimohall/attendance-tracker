@@ -359,7 +359,7 @@ export default function GroupDashboard() {
 
       <div className="dash-grid mt-4 grid gap-3 sm:gap-4">
         {/* ── calendar ────────────────────────────────────────────────── */}
-        <section className="a-fade-up a-d2 rounded-3xl border border-line bg-card p-4 shadow-card">
+        <section className="dash-cal a-fade-up a-d2 rounded-3xl border border-line bg-card p-4 shadow-card">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 className="truncate text-lg font-semibold tracking-tight">
@@ -431,7 +431,7 @@ export default function GroupDashboard() {
             ))}
           </div>
 
-          <div className="mt-1 grid grid-cols-7 gap-1.5">
+          <div className="cal-grid mt-1 grid grid-cols-7 gap-1.5">
             {grid.map((cell, i) => {
               const r = resolve(cell.iso);
               const isToday = cell.iso === today;

@@ -187,7 +187,10 @@ export default function HomePage() {
             href={`/g/${m.group_id}`}
             className="a-fade-up pressable-sm hover-lift flex items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 shadow-soft hover:border-line-strong"
           >
-            <span className="truncate font-semibold">{m.groups?.name}</span>
+            {/* min-w-0 is what lets truncate actually engage — without it a
+                flex child refuses to shrink below its content and a long group
+                name pushes the row wider than the screen. */}
+            <span className="min-w-0 flex-1 truncate font-semibold">{m.groups?.name}</span>
             <span className="flex shrink-0 items-center gap-2">
               {m.role !== "member" && (
                 <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium capitalize text-primary">

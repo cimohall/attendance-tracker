@@ -252,15 +252,34 @@ button {
   }
 }
 
-/* ── desktop density ─────────────────────────────────────────────────────
-   The layout is built for a phone first, which means generous touch targets.
-   On a mouse-driven screen that same sizing turns into needless scrolling, so
-   the calendar column is capped and the vertical rhythm tightens up.
+/* ── layout across screen sizes ──────────────────────────────────────────
+   Phone first: one column, and the calendar takes the width it is given.
+   Past that the problem inverts — a full-width calendar on a wide screen
+   makes every cell enormous and pushes the legend below the fold, so the
+   calendar gets bounded rather than allowed to stretch.
+
+     < 640   one column, square cells                      (phone)
+     640-767 one column, calendar centred and bounded      (large phone)
+     768+    two columns, sidebar beside the calendar      (tablet)
+     1024+   same, with more room for the calendar         (desktop)
    ---------------------------------------------------------------------- */
+@media (min-width: 640px) and (max-width: 767px) {
+  .dash-cal {
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
 @media (min-width: 1024px) {
   .dash-grid {
-    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: minmax(0, 28.75rem) minmax(0, 1fr);
   }
 }
 
@@ -275,9 +294,23 @@ button {
   display: grid;
   place-items: center;
 }
-@media (min-width: 1024px) {
+
+/* On a 320px phone, seven columns plus six 6px gaps leaves each cell about
+   36px. Tightening the gap buys back roughly 3px per cell, which is the
+   difference between the date being comfortable to hit and not. */
+@media (max-width: 380px) {
+  .cal-grid {
+    gap: 0.25rem;
+  }
+}
+
+/* Square only while the grid is narrow. Once there is width to spare a square
+   cell just becomes a tall one, so height is fixed instead and the cell is
+   allowed to be wider than it is tall — that is what keeps six rows, the month
+   strip and the legend all on screen together. */
+@media (min-width: 640px) {
   .cal-cell {
     aspect-ratio: auto;
-    height: 2.6rem;
+    height: 2.75rem;
   }
 }
