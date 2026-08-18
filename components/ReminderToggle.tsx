@@ -25,6 +25,41 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
 type State = "loading" | "unsupported" | "denied" | "on" | "off";
 
 /**
+ * Returns a service worker registration that is actually active.
+ *
+ * Deliberately not `navigator.serviceWorker.ready`: when registration fails,
+ * that promise does not reject, it simply never settles — so the real error is
+ * swallowed and all the caller can do is time out and guess. `register()`
+ * rejects with the actual reason, which is the difference between "reload and
+ * try again" and knowing what went wrong.
+ *
+ * Registering here also means this does not depend on some other component
+ * having registered first.
+ */
+async function activeRegistration(): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration("/");
+  const reg = existing ?? (await navigator.serviceWorker.register("/sw.js", { scope: "/" }));
+
+  if (reg.active) return reg;
+
+  const worker = reg.installing ?? reg.waiting;
+  if (!worker) throw new Error("The background worker registered but never started.");
+
+  await new Promise<void>((resolve, reject) => {
+    const check = () => {
+      if (worker.state === "activated") resolve();
+      else if (worker.state === "redundant") {
+        reject(new Error("The background worker failed to install."));
+      }
+    };
+    worker.addEventListener("statechange", check);
+    check();
+  });
+
+  return reg;
+}
+
+/**
  * Daily reminder opt-in.
  *
  * Permission is requested from the tap and not on page load — a notification
@@ -67,21 +102,7 @@ export function ReminderToggle({ groupId }: { groupId: string }) {
         return;
       }
 
-      /**
-       * serviceWorker.ready never rejects — if registration failed it simply
-       * never settles, and the button would sit on its loading state forever
-       * with nothing to show for it. Racing a timeout turns a silent hang into
-       * something the reader can actually act on.
-       */
-      const reg = await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error("The app's background worker didn't start. Reload and try again.")),
-            10_000,
-          ),
-        ),
-      ]);
+      const reg = await activeRegistration();
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(
