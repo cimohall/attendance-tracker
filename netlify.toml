@@ -1,0 +1,20 @@
+# Netlify detects Next.js and installs its runtime automatically, so this file
+# is not strictly required. It exists to pin the things that would otherwise be
+# decided by whatever default Netlify happens to have on build day.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Next 16 needs >=20.9. Pinned to match local so a build never passes here and
+  # fails there — or the reverse — because of a version difference.
+  NODE_VERSION = "22"
+
+# Security headers are defined in next.config.ts via headers(), which the
+# Netlify runtime honours, so they are deliberately NOT duplicated here.
+# Two sources for the same header is how they drift apart.
+#
+# One difference worth knowing: on Netlify, headers and redirects are evaluated
+# AFTER middleware, unlike standalone Next.js. This app has no middleware, so
+# it makes no difference today.

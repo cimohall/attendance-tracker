@@ -174,6 +174,32 @@ client can neither read who they are nor add itself.
 
 ---
 
+## Deploying (Netlify)
+
+Netlify detects Next.js and installs its runtime automatically, so no plugin
+needs configuring. [`netlify.toml`](netlify.toml) only pins the Node version, so
+a build cannot pass locally and then fail there over a version difference.
+
+1. **Add new site → Import an existing project** → pick this repo
+2. Leave the build command and publish directory as detected
+3. **Site configuration → Environment variables** — add all three:
+
+   | Key | Notes |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | public, safe in the browser |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public, safe in the browser |
+   | `SUPABASE_SERVICE_ROLE_KEY` | secret — **never** give this a `NEXT_PUBLIC_` prefix |
+
+4. Deploy, then Supabase → **Authentication → URL Configuration** → set
+   **Site URL** to the Netlify address
+
+Security headers live in [`next.config.ts`](next.config.ts) and are deliberately
+not repeated in `netlify.toml` — two sources for one header is how they drift
+apart. On Netlify, headers and redirects run *after* middleware, unlike
+standalone Next.js; this app has no middleware, so it makes no difference.
+
+---
+
 ## Not built yet
 
 Offline PWA · daily reminder notifications · PDF report · point-in-time restore
