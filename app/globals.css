@@ -1,0 +1,283 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────── palette
+   Light is the default and the design target. Dark exists so the toggle
+   has somewhere to go, and is derived from the same token names so no
+   component ever needs to know which theme is active.
+   ------------------------------------------------------------------- */
+:root {
+  --bg: #f2f4fa;
+  --bg-accent: #e9edf8;
+  --surface: #ffffff;
+  --surface-2: #f8f9fd;
+  --border: #e4e8f2;
+  --border-strong: #d3d9e8;
+  --text: #141a29;
+  --muted: #6a7591;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: #eef1ff;
+  --primary-contrast: #ffffff;
+
+  --ring: 0 0 0 3px rgb(79 70 229 / 0.18);
+  --shadow-sm: 0 1px 2px rgb(20 26 41 / 0.04), 0 1px 3px rgb(20 26 41 / 0.06);
+  --shadow-md: 0 2px 4px rgb(20 26 41 / 0.04), 0 8px 20px rgb(20 26 41 / 0.07);
+  --shadow-lg: 0 4px 8px rgb(20 26 41 / 0.05), 0 20px 44px rgb(20 26 41 / 0.10);
+}
+
+[data-theme="dark"] {
+  --bg: #0c1120;
+  --bg-accent: #121a2e;
+  --surface: #141c30;
+  --surface-2: #1a2339;
+  --border: #263149;
+  --border-strong: #33415e;
+  --text: #e6ebf5;
+  --muted: #94a1bb;
+  --primary: #6366f1;
+  --primary-hover: #818cf8;
+  --primary-soft: #1e2544;
+  --primary-contrast: #ffffff;
+
+  --ring: 0 0 0 3px rgb(99 102 241 / 0.30);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.30);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 0.28), 0 8px 20px rgb(0 0 0 / 0.34);
+  --shadow-lg: 0 4px 8px rgb(0 0 0 / 0.30), 0 20px 44px rgb(0 0 0 / 0.44);
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-background-accent: var(--bg-accent);
+  --color-card: var(--surface);
+  --color-card-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-foreground: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-contrast: var(--primary-contrast);
+
+  --shadow-soft: var(--shadow-sm);
+  --shadow-card: var(--shadow-md);
+  --shadow-float: var(--shadow-lg);
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Only the theme swap animates. Putting a transition on every element makes
+   month navigation feel laggy on low-end phones. */
+body,
+.themed {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* Native controls follow the app theme rather than the OS. */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border: 3px solid var(--bg);
+  border-radius: 999px;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+}
+
+/* ════════════════════════════════════════════════════════════════ motion ══
+   Mobile first, so two rules drive everything here:
+
+   1. Only transform and opacity are animated. Both are composited on the GPU,
+      so a mid-range phone never has to re-layout mid-animation.
+   2. Hover effects live behind `(hover: hover)`. Touch browsers fire :hover on
+      tap and then LEAVE it stuck until you tap elsewhere — so an unguarded
+      hover style looks like a rendering bug on a phone.
+
+   The prefers-reduced-motion block above switches all of this off.
+   ------------------------------------------------------------------------ */
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes sheetUp {
+  from { transform: translate3d(0, 100%, 0); }
+  to   { transform: none; }
+}
+@keyframes cellIn {
+  from { opacity: 0; transform: scale(0.82); }
+  to   { opacity: 1; transform: none; }
+}
+/* No `to` on purpose: the ring animates from empty to whatever
+   stroke-dasharray the element already carries. */
+@keyframes ringDraw {
+  from { stroke-dasharray: 0 100; }
+}
+@keyframes shimmer {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+/* Decelerating curve — fast out of the gate, gentle landing. */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); }
+
+.a-fade-up { animation: fadeUp 0.34s var(--ease-out) both; }
+.a-fade-in { animation: fadeIn 0.2s ease both; }
+.a-pop     { animation: popIn 0.24s var(--ease-out) both; }
+.a-sheet   { animation: sheetUp 0.3s var(--ease-out) both; }
+.a-ring    { animation: ringDraw 0.9s var(--ease-out) both; }
+.a-shimmer { animation: shimmer 1.2s ease-in-out infinite; }
+
+/* Calendar squares cascade in. The per-cell delay is set inline as --d so a
+   month change replays the whole sweep. */
+.a-cell {
+  animation: cellIn 0.26s var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Small stagger for stacked sections. */
+.a-d1 { animation-delay: 0.04s; }
+.a-d2 { animation-delay: 0.08s; }
+.a-d3 { animation-delay: 0.12s; }
+.a-d4 { animation-delay: 0.16s; }
+
+/* On a phone the sheet slides up from the edge; on a desktop it is a centred
+   dialog, where sliding from the bottom of the screen would look wrong. */
+@media (min-width: 640px) {
+  .a-sheet { animation-name: popIn; animation-duration: 0.24s; }
+}
+
+/* ---- touch feedback: this is the one that matters most on mobile ---- */
+.pressable {
+  transition: transform 0.13s ease, box-shadow 0.18s ease, border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+.pressable:active { transform: scale(0.96); }
+.pressable-sm:active { transform: scale(0.985); }
+
+/* ---- hover: real pointers only ---- */
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift {
+    transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out),
+      border-color 0.2s ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .hover-grow { transition: transform 0.18s var(--ease-out); }
+  .hover-grow:hover { transform: scale(1.07); }
+
+  .hover-tint { transition: background-color 0.18s ease, color 0.18s ease; }
+
+  /* Nudges the ‹ › chevrons in the direction they point. */
+  .hover-nudge-l:hover { transform: translateX(-2px); }
+  .hover-nudge-r:hover { transform: translateX(2px); }
+}
+
+/* ── calendar tiles ──────────────────────────────────────────────────────
+   Tiles carry their own hover rather than reusing .hover-grow: they sit in a
+   tight grid, so a plain scale makes neighbours look crowded. Lifting and
+   raising z-index instead lets the hovered tile sit above the grid cleanly.
+   ---------------------------------------------------------------------- */
+.tile {
+  position: relative;
+  transition: transform 0.14s ease, box-shadow 0.18s var(--ease-out),
+    filter 0.18s ease, background-color 0.18s ease;
+}
+.tile:active { transform: scale(0.92); }
+
+@media (hover: hover) and (pointer: fine) {
+  .tile { cursor: pointer; }
+  .tile:hover {
+    transform: translateY(-2px) scale(1.06);
+    box-shadow: var(--shadow-md);
+    filter: brightness(1.05);
+    z-index: 2;
+  }
+  /* Days outside the month stay quiet — they are context, not targets. */
+  .tile-dim:hover {
+    transform: none;
+    box-shadow: none;
+    filter: none;
+    background-color: var(--surface-2);
+  }
+}
+
+/* ── desktop density ─────────────────────────────────────────────────────
+   The layout is built for a phone first, which means generous touch targets.
+   On a mouse-driven screen that same sizing turns into needless scrolling, so
+   the calendar column is capped and the vertical rhythm tightens up.
+   ---------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* ── calendar cell sizing ────────────────────────────────────────────────
+   Square cells are right on a phone, where the grid is only as wide as the
+   screen. On a desktop the same rule makes each cell ~56px tall and pushes
+   six rows plus the legend below the fold, so past `lg` the height is capped
+   instead — the grid stays wide but stops being tall.
+   ---------------------------------------------------------------------- */
+.cal-cell {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+@media (min-width: 1024px) {
+  .cal-cell {
+    aspect-ratio: auto;
+    height: 2.6rem;
+  }
+}
