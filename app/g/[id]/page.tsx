@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { api, ApiClientError } from "@/lib/api-client";
@@ -122,6 +122,36 @@ export default function GroupDashboard() {
   const isAdmin = me?.role === "owner" || me?.role === "admin";
 
   const grid = useMemo(() => buildMonthGrid(month), [month]);
+
+  /**
+   * Keep the selected month centred in the strip. On a phone the strip is
+   * about four months wide, so without this the current month can sit off
+   * screen behind Jan–Apr and has to be hunted for.
+   *
+   * scrollTo on the strip itself rather than scrollIntoView, which would also
+   * scroll the page to bring the strip into view — jumping the whole page on
+   * load is not what is being asked for here.
+   */
+  const stripRef = useRef<HTMLDivElement>(null);
+  const activeMonthRef = useRef<HTMLButtonElement>(null);
+  const stripSettled = useRef(false);
+
+  useEffect(() => {
+    const strip = stripRef.current;
+    const btn = activeMonthRef.current;
+    if (!strip || !btn) return;
+
+    const left = btn.offsetLeft - strip.clientWidth / 2 + btn.clientWidth / 2;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Land in place on first paint; animate only for later month changes, so
+    // opening the page does not start with something sliding.
+    strip.scrollTo({
+      left,
+      behavior: stripSettled.current && !reduced ? "smooth" : "auto",
+    });
+    stripSettled.current = true;
+  }, [month]);
 
   /**
    * Marks applied locally the instant they are tapped, before the server has
@@ -487,13 +517,17 @@ export default function GroupDashboard() {
             })}
           </div>
 
-          <div className="no-scrollbar -mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1">
+          <div
+            ref={stripRef}
+            className="no-scrollbar -mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1"
+          >
             {MONTHS_SHORT.map((m, i) => {
               const key = `${month.slice(0, 4)}-${String(i + 1).padStart(2, "0")}`;
               const active = key === month;
               return (
                 <button
                   key={m}
+                  ref={active ? activeMonthRef : undefined}
                   onClick={() => { setMonth(key); setOpenDay(null); }}
                   className={`pressable hover-tint shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
                     active
