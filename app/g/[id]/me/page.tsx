@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
-import { ReminderToggle } from "@/components/ReminderToggle";
 import { api, ApiClientError } from "@/lib/api-client";
 import { useGroupData } from "@/lib/hooks/useGroupData";
 import { useSession } from "@/lib/hooks/useSession";
@@ -118,8 +117,6 @@ export default function PrivacyPage() {
           </p>
         </form>
       )}
-
-      <ReminderToggle groupId={id} />
 
       <h2 className="mt-8 text-lg font-semibold tracking-tight">
         Who can change my attendance

@@ -202,6 +202,8 @@ standalone Next.js; this app has no middleware, so it makes no difference.
 
 ## Not built yet
 
-Offline PWA · daily reminder notifications · PDF report · point-in-time restore
-(one-tap undo covers the common case) · promoting a member to co-admin, which
-means the owner is currently a single point of failure.
+Point-in-time restore — one-tap undo in History covers the common case.
+
+Push reminders were built and then removed: the service worker registered but
+never activated, and rather than ship a button that fails, the feature came
+out. The offline shell is still there.
