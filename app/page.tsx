@@ -152,7 +152,7 @@ export default function HomePage() {
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">My Groups</h1>
-          <p className="truncate text-sm text-muted">Class 12th C · {user.email}</p>
+          <p className="truncate text-sm text-muted">{user.email}</p>
         </div>
         {isAppAdmin && (
           <Link
@@ -257,7 +257,7 @@ export default function HomePage() {
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Group name (e.g. 12th C)"
+              placeholder="Group name (e.g. 12th C, or Physics batch)"
               className={field}
             />
           ) : (

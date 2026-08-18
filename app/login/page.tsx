@@ -55,10 +55,14 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm">
         <div className="a-fade-up mb-6 text-center">
-          <div className="a-pop mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary text-2xl font-bold text-primary-contrast shadow-card">
-            12
+          <div className="a-pop mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary shadow-card">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="3"
+              strokeLinecap="round" strokeLinejoin="round"
+              className="h-7 w-7 text-primary-contrast" aria-hidden="true">
+              <path d="M9.5 16.5 14 21.5 22.5 11" />
+            </svg>
           </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight">12th C Attendance</h1>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight">Roll Call</h1>
           <p className="mt-1 text-sm text-muted">
             {step === "email"
               ? "Enter your email and we'll send a 6-digit code"

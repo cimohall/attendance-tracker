@@ -1,6 +1,6 @@
-# 12th C Attendance
+# Roll Call
 
-Shared attendance tracker for a school class. Anyone in a group can mark or fix
+Shared attendance tracker for a school or college class. Anyone in a group can mark or fix
 anyone's attendance — so if you forget, a friend can fill it in — but getting
 *into* a group needs the owner's approval.
 

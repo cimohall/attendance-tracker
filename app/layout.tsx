@@ -7,14 +7,14 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "12th C Attendance",
-    template: "%s · 12th C Attendance",
+    default: "Roll Call",
+    template: "%s · Roll Call",
   },
-  description: "Shared attendance tracker for class 12th C",
+  description: "Track your class attendance together — mark it, fix it, and see where your percentage stands",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    title: "12th C",
+    title: "Roll Call",
     statusBarStyle: "default",
   },
   icons: {

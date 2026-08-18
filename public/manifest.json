@@ -1,7 +1,7 @@
 {
-  "name": "12th C Attendance",
-  "short_name": "12th C",
-  "description": "Shared attendance tracker for class 12th C",
+  "name": "Roll Call",
+  "short_name": "Roll Call",
+  "description": "Track your class attendance together",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
