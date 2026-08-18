@@ -51,8 +51,21 @@ export default function AdminPage() {
     setBusy(null);
   }
 
+  async function setCanUndo(m: GroupMember, canUndo: boolean) {
+    setBusy(m.user_id);
+    setError(null);
+    try {
+      await api.patch(`/api/groups/${id}/members/${m.user_id}`, { canUndo });
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "That didn't work");
+    }
+    setBusy(null);
+  }
+
   const me = members.find((m) => m.user_id === user?.id);
   const isAdmin = me?.role === "owner" || me?.role === "admin";
+  const isOwner = me?.role === "owner";
 
   if (!group) return <main className="grid min-h-dvh place-items-center">
         <span className="a-shimmer text-muted">Loading…</span>
@@ -136,6 +149,62 @@ export default function AdminPage() {
           )}
         </div>
       </section>
+
+      {/* Permissions, not a people list — the roster lives on the dashboard. */}
+      {isOwner && (
+        <section className="mt-8">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
+            Who can undo
+          </h2>
+          <p className="mt-1 text-xs text-muted">
+            Everyone can read the History. Undo puts an old value back, and only
+            the people you pick here get that one-tap shortcut.
+          </p>
+
+          <ul className="mt-2 space-y-1.5">
+            {members.map((m) => {
+              const isSelf = m.user_id === me?.user_id;
+              return (
+                <li
+                  key={m.user_id}
+                  className="a-fade-up flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm shadow-soft"
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    {m.display_name}
+                    {isSelf && (
+                      <span className="ml-1.5 rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                        YOU
+                      </span>
+                    )}
+                  </span>
+
+                  {isSelf ? (
+                    <span className="shrink-0 text-xs text-muted">always</span>
+                  ) : (
+                    <button
+                      disabled={busy === m.user_id}
+                      onClick={() => setCanUndo(m, !m.can_undo)}
+                      aria-pressed={m.can_undo}
+                      className={`pressable shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
+                        m.can_undo
+                          ? "bg-emerald-600 text-white"
+                          : "border border-line text-muted"
+                      }`}
+                    >
+                      {busy === m.user_id ? "…" : m.can_undo ? "Can undo" : "Cannot undo"}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+            {members.length === 1 && (
+              <p className="rounded-2xl border border-dashed border-line-strong p-6 text-center text-xs text-muted">
+                Nobody else has joined yet.
+              </p>
+            )}
+          </ul>
+        </section>
+      )}
 
       {error && (
         <p className="mt-4 rounded-xl bg-rose-500/12 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">

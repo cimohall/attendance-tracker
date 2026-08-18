@@ -34,6 +34,8 @@ export type GroupMember = {
   email: string | null;
   student_id: string | null;
   role: MemberRole;
+  /** Owner-granted permission to undo from History. Owners always may. */
+  can_undo: boolean;
   joined_at: string;
 };
 

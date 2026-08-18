@@ -52,7 +52,7 @@ export default function HistoryPage() {
 
   const [group, setGroup] = useState<Group | null>(null);
   const [entries, setEntries] = useState<AuditEntry[]>([]);
-  const [isOwner, setIsOwner] = useState(false);
+  const [mayUndo, setMayUndo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,15 +70,17 @@ export default function HistoryPage() {
       user
         ? supabase
             .from("group_members")
-            .select("role")
+            .select("role, can_undo")
             .eq("group_id", id)
             .eq("user_id", user.id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
     ]);
+    const mem = m.data as { role?: string; can_undo?: boolean } | null;
     setGroup((g.data as Group) ?? null);
     setEntries((l.data ?? []) as AuditEntry[]);
-    setIsOwner((m.data as { role?: string } | null)?.role === "owner");
+    // Owners always may; everyone else needs the owner to grant it.
+    setMayUndo(mem?.role === "owner" || mem?.can_undo === true);
     setLoading(false);
   }, [id, user]);
 
@@ -87,30 +89,17 @@ export default function HistoryPage() {
   }, [load]);
 
   /**
-   * Undo puts the value back to what it was before. Reversing a change that
-   * created a record means deleting it, which is why the attendance API has a
-   * DELETE — and both paths run the same permission check as normal marking,
-   * so undo can never do something the person could not have done by hand.
+   * Only the entry id goes to the server — it reads the old value out of the
+   * log itself. Sending the value from here would mean the server trusting the
+   * client about what used to be true, which is the one thing the log exists
+   * to settle. Permission is checked there too, so hiding the button below is
+   * presentation, not the control.
    */
   async function undo(e: AuditEntry) {
-    if (!e.student_id || !e.date) return;
     setBusy(e.id);
     setError(null);
     try {
-      if (e.old_status == null) {
-        await api.del("/api/attendance", {
-          groupId: id,
-          studentId: e.student_id,
-          date: e.date,
-        });
-      } else {
-        await api.post("/api/attendance", {
-          groupId: id,
-          studentId: e.student_id,
-          date: e.date,
-          status: e.old_status,
-        });
-      }
+      await api.post("/api/attendance/undo", { groupId: id, logId: e.id });
       await load();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Could not undo");
@@ -137,7 +126,7 @@ export default function HistoryPage() {
       <h1 className="mt-1 text-2xl font-bold tracking-tight">History</h1>
       <p className="mt-1 text-sm text-muted">
         Every change, newest first. Nothing here can be edited or deleted.
-        {!isOwner && " Only the group owner can undo."}
+        {!mayUndo && " Undo is limited to members the owner has given access."}
       </p>
 
       {entries.length === 0 ? (
@@ -150,7 +139,7 @@ export default function HistoryPage() {
             // Only attendance rows carry enough to reverse, and undo is the
             // owner's call — everyone else reads the history without acting
             // on it.
-            const canUndo = isOwner && !!e.student_id && !!e.date;
+            const canUndo = mayUndo && !!e.student_id && !!e.date;
             return (
               <li
                 key={e.id}
