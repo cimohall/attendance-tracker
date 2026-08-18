@@ -1,11 +1,23 @@
+import { SerwistProvider } from "@serwist/next/react";
 import type { Metadata } from "next";
 
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { THEME_INIT } from "@/lib/theme-script";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "12th C Attendance",
   description: "Shared attendance tracker for class 12th C",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "12th C",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: "/icons/icon-192.png",
+    apple: "/icons/icon-192.png",
+  },
 };
 
 export const viewport = {
@@ -36,7 +48,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
       </head>
       <body className="min-h-full" suppressHydrationWarning>
-        {children}
+        {/* Registers /sw.js, which is built by `serwist build` after next
+            build — see serwist.config.js for why it is a separate step. */}
+        <SerwistProvider swUrl="/sw.js">
+          {children}
+          <OfflineBanner />
+        </SerwistProvider>
       </body>
     </html>
   );

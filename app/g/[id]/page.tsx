@@ -64,6 +64,13 @@ const IconPrivacy = () => (
     <path d="M7.2 8.5V6.4a2.8 2.8 0 0 1 5.6 0v2.1" />
   </svg>
 );
+const IconReport = () => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"
+    strokeLinecap="round" strokeLinejoin="round" className={ico} aria-hidden="true">
+    <path d="M5.5 2.8h6l3.5 3.4v10.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V3.3a.5.5 0 0 1 .5-.5z" />
+    <path d="M11.2 2.9v3.6h3.6M7.6 10.2h4.8M7.6 13.2h3.2" />
+  </svg>
+);
 const IconAdmin = () => (
   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"
     strokeLinecap="round" strokeLinejoin="round" className={ico} aria-hidden="true">
@@ -366,7 +373,8 @@ export default function GroupDashboard() {
 
   const navLinks = [
     { href: `/g/${id}/history`, label: "History", Icon: IconHistory },
-    { href: `/g/${id}/me`, label: "My settings", Icon: IconPrivacy },
+    { href: `/g/${id}/report`, label: "Report", Icon: IconReport },
+    { href: `/g/${id}/me`, label: "Settings", Icon: IconPrivacy },
     ...(isAdmin ? [{ href: `/g/${id}/admin`, label: "Admin", Icon: IconAdmin }] : []),
   ];
 

@@ -1,0 +1,25 @@
+{
+  "name": "12th C Attendance",
+  "short_name": "12th C",
+  "description": "Shared attendance tracker for class 12th C",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f4fa",
+  "theme_color": "#f2f4fa",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

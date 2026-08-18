@@ -18,3 +18,9 @@
 # One difference worth knowing: on Netlify, headers and redirects are evaluated
 # AFTER middleware, unlike standalone Next.js. This app has no middleware, so
 # it makes no difference today.
+
+# Daily reminder. Netlify schedules in UTC, so 14:30 UTC is 8:00 PM IST.
+# The function does nothing but call the app's own endpoint, which holds all
+# the logic and its own secret check.
+[functions."reminder"]
+  schedule = "30 14 * * *"

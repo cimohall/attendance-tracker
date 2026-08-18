@@ -9,6 +9,46 @@ import { useSession } from "@/lib/hooks/useSession";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Group, GroupMember, JoinRequest } from "@/lib/types";
 
+/** Switch with its purpose written above it, so neither the state nor what
+ *  tapping will do has to be inferred from the control alone. */
+function Toggle({
+  label,
+  on,
+  busy,
+  name,
+  onToggle,
+}: {
+  label: string;
+  on: boolean;
+  busy: boolean;
+  name: string;
+  onToggle: () => void;
+}) {
+  return (
+    <span className="flex flex-col items-center gap-1">
+      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+        {label}
+      </span>
+      <button
+        role="switch"
+        aria-checked={on}
+        aria-label={`${label} for ${name}`}
+        disabled={busy}
+        onClick={onToggle}
+        className={`pressable relative h-6 w-11 rounded-full transition-colors disabled:opacity-50 ${
+          on ? "bg-emerald-600" : "bg-line-strong"
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-soft transition-[left] duration-200 ${
+            on ? "left-[1.375rem]" : "left-0.5"
+          }`}
+        />
+      </button>
+    </span>
+  );
+}
+
 export default function AdminPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useSession();
@@ -51,11 +91,11 @@ export default function AdminPage() {
     setBusy(null);
   }
 
-  async function setCanUndo(m: GroupMember, canUndo: boolean) {
+  async function updateMember(m: GroupMember, patch: { canUndo?: boolean; role?: string }) {
     setBusy(m.user_id);
     setError(null);
     try {
-      await api.patch(`/api/groups/${id}/members/${m.user_id}`, { canUndo });
+      await api.patch(`/api/groups/${id}/members/${m.user_id}`, patch);
       await load();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "That didn't work");
@@ -154,11 +194,13 @@ export default function AdminPage() {
       {isOwner && (
         <section className="mt-8">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Who can undo
+            Members
           </h2>
           <p className="mt-1 text-xs text-muted">
-            Everyone can read the History. Undo puts an old value back, and only
-            the people you pick here get that one-tap shortcut.
+            An <strong>admin</strong> can mark holidays and approve people who want
+            to join — useful so the group is not stuck when you are busy.{" "}
+            <strong>Undo</strong> is the one-tap reversal in History; everyone can
+            read the History either way.
           </p>
 
           <ul className="mt-2 space-y-1.5">
@@ -181,43 +223,42 @@ export default function AdminPage() {
                     {/* Says the state outright, so nothing depends on reading
                         the switch. A label like "Can undo" on a button is
                         ambiguous — it could be the state or what tapping does. */}
-                    <span
-                      className={`block text-[11px] ${
-                        isSelf || m.can_undo ? "text-emerald-600" : "text-muted"
-                      }`}
-                    >
-                      {isSelf
-                        ? "Can undo — you're the owner"
-                        : m.can_undo
-                          ? "Can undo"
-                          : "Cannot undo"}
+                    <span className="mt-0.5 block text-[11px] text-muted">
+                      {isSelf ? (
+                        "Owner — full access"
+                      ) : (
+                        <>
+                          <span className={m.role === "admin" ? "text-primary" : ""}>
+                            {m.role === "admin" ? "Admin" : "Member"}
+                          </span>
+                          {" · "}
+                          <span className={m.can_undo ? "text-emerald-600" : ""}>
+                            {m.can_undo ? "can undo" : "cannot undo"}
+                          </span>
+                        </>
+                      )}
                     </span>
                   </span>
 
-                  {isSelf ? (
-                    <span
-                      aria-hidden="true"
-                      className="grid h-6 w-11 shrink-0 place-items-center rounded-full bg-emerald-600/30"
-                    >
-                      <span className="ml-auto mr-0.5 h-5 w-5 rounded-full bg-emerald-600/60" />
-                    </span>
-                  ) : (
-                    <button
-                      role="switch"
-                      aria-checked={m.can_undo}
-                      aria-label={`Undo access for ${m.display_name}`}
-                      disabled={busy === m.user_id}
-                      onClick={() => setCanUndo(m, !m.can_undo)}
-                      className={`pressable relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-                        m.can_undo ? "bg-emerald-600" : "bg-line-strong"
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-soft transition-[left] duration-200 ${
-                          m.can_undo ? "left-[1.375rem]" : "left-0.5"
-                        }`}
+                  {!isSelf && (
+                    <div className="flex shrink-0 items-center gap-4">
+                      <Toggle
+                        label="Admin"
+                        on={m.role === "admin"}
+                        busy={busy === m.user_id}
+                        name={m.display_name}
+                        onToggle={() =>
+                          updateMember(m, { role: m.role === "admin" ? "member" : "admin" })
+                        }
                       />
-                    </button>
+                      <Toggle
+                        label="Undo"
+                        on={m.can_undo}
+                        busy={busy === m.user_id}
+                        name={m.display_name}
+                        onToggle={() => updateMember(m, { canUndo: !m.can_undo })}
+                      />
+                    </div>
                   )}
                 </li>
               );

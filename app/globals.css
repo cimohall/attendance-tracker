@@ -120,7 +120,33 @@ button {
 
 @media print {
   .no-print { display: none !important; }
-  body { background: #fff; color: #000; }
+
+  /* Paper is white whatever theme the reader was using, so the tokens are
+     pinned rather than inherited — a dark-theme screenshot of a report is
+     unreadable once printed, and wastes a cartridge. */
+  :root,
+  :root[data-theme="dark"] {
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #f3f4f6;
+    --line: #9ca3af;
+    --line-strong: #6b7280;
+    --text: #000;
+    --muted: #4b5563;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  /* Keep a student's row intact across a page break. */
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+
+  @page {
+    margin: 12mm;
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════ motion ══

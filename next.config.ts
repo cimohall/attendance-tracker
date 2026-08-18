@@ -37,7 +37,13 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
+  // The service worker may only come from this origin.
+  "worker-src 'self'",
 ].join("; ");
+
+/* The service worker is built separately by `serwist build` (see
+   serwist.config.js) rather than by a bundler plugin, because Next 16 uses
+   Turbopack and the classic plugin only hooks into webpack. */
 
 const nextConfig: NextConfig = {
   async headers() {
