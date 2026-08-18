@@ -103,10 +103,23 @@ export default function ReportPage() {
           </button>
         </div>
 
-        <p className="mt-2 text-xs text-muted">
-          In the print dialog choose <strong>Save as PDF</strong> as the printer, and
-          landscape if the table is wide.
-        </p>
+        {/* The print dialog belongs to the phone, not to us, and on Android it
+            opens on a printer picker rather than on a Save button. Saying so
+            costs a line and saves everyone the same moment of being stuck. */}
+        <div className="mt-3 rounded-xl bg-card-2 px-3 py-2.5 text-xs text-muted">
+          <p className="font-medium text-foreground">In the dialog that opens:</p>
+          <ol className="mt-1 list-decimal space-y-0.5 pl-4">
+            <li>
+              Tap the printer name at the top — it usually says{" "}
+              <em>Select a printer</em> first
+            </li>
+            <li>
+              Choose <strong>Save as PDF</strong>
+            </li>
+            <li>Pick landscape if the table looks squashed, then save</li>
+          </ol>
+          <p className="mt-1.5">The preview can take a second on a long month.</p>
+        </div>
       </div>
 
       {/* ── the sheet ─────────────────────────────────────────────────── */}

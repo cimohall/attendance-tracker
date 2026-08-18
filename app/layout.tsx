@@ -48,9 +48,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
       </head>
       <body className="min-h-full" suppressHydrationWarning>
-        {/* Registers /sw.js, which is built by `serwist build` after next
-            build — see serwist.config.js for why it is a separate step. */}
-        <SerwistProvider swUrl="/sw.js">
+        {/* Registers /sw.js, built by `serwist build` after next build — see
+            serwist.config.js for why it is a separate step.
+
+            type must be "classic": the CLI emits a bundled classic script,
+            while SerwistProvider defaults to "module". Registering a classic
+            worker as a module fails, and a failed registration means
+            navigator.serviceWorker.ready never settles — which is how the
+            reminder button ended up stuck on its loading state forever. */}
+        <SerwistProvider swUrl="/sw.js" options={{ type: "classic" }}>
           {children}
           <OfflineBanner />
         </SerwistProvider>

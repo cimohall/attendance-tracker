@@ -67,7 +67,21 @@ export function ReminderToggle({ groupId }: { groupId: string }) {
         return;
       }
 
-      const reg = await navigator.serviceWorker.ready;
+      /**
+       * serviceWorker.ready never rejects — if registration failed it simply
+       * never settles, and the button would sit on its loading state forever
+       * with nothing to show for it. Racing a timeout turns a silent hang into
+       * something the reader can actually act on.
+       */
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error("The app's background worker didn't start. Reload and try again.")),
+            10_000,
+          ),
+        ),
+      ]);
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(
@@ -84,7 +98,13 @@ export function ReminderToggle({ groupId }: { groupId: string }) {
       });
       setState("on");
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Could not turn reminders on");
+      // Show what actually went wrong where we know it — a generic message
+      // here would hide the one detail that tells you what to do next.
+      setError(
+        err instanceof ApiClientError || err instanceof Error
+          ? err.message
+          : "Could not turn reminders on",
+      );
     }
     setBusy(false);
   }
