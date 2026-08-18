@@ -62,7 +62,7 @@ export default function LoginPage() {
               <path d="M9.5 16.5 14 21.5 22.5 11" />
             </svg>
           </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight">Attendo</h1>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight">Attenly</h1>
           <p className="mt-1 text-sm text-muted">
             {step === "email"
               ? "Enter your email and we'll send a 6-digit code"

@@ -7,14 +7,14 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Attendo",
-    template: "%s · Attendo",
+    default: "Attenly",
+    template: "%s · Attenly",
   },
   description: "Track your class attendance together — mark it, fix it, and see where your percentage stands",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    title: "Attendo",
+    title: "Attenly",
     statusBarStyle: "default",
   },
   icons: {
