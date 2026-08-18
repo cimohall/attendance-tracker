@@ -169,29 +169,54 @@ export default function AdminPage() {
                   key={m.user_id}
                   className="a-fade-up flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm shadow-soft"
                 >
-                  <span className="min-w-0 flex-1 truncate">
-                    {m.display_name}
-                    {isSelf && (
-                      <span className="ml-1.5 rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary">
-                        YOU
-                      </span>
-                    )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">
+                      {m.display_name}
+                      {isSelf && (
+                        <span className="ml-1.5 rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                          YOU
+                        </span>
+                      )}
+                    </span>
+                    {/* Says the state outright, so nothing depends on reading
+                        the switch. A label like "Can undo" on a button is
+                        ambiguous — it could be the state or what tapping does. */}
+                    <span
+                      className={`block text-[11px] ${
+                        isSelf || m.can_undo ? "text-emerald-600" : "text-muted"
+                      }`}
+                    >
+                      {isSelf
+                        ? "Can undo — you're the owner"
+                        : m.can_undo
+                          ? "Can undo"
+                          : "Cannot undo"}
+                    </span>
                   </span>
 
                   {isSelf ? (
-                    <span className="shrink-0 text-xs text-muted">always</span>
+                    <span
+                      aria-hidden="true"
+                      className="grid h-6 w-11 shrink-0 place-items-center rounded-full bg-emerald-600/30"
+                    >
+                      <span className="ml-auto mr-0.5 h-5 w-5 rounded-full bg-emerald-600/60" />
+                    </span>
                   ) : (
                     <button
+                      role="switch"
+                      aria-checked={m.can_undo}
+                      aria-label={`Undo access for ${m.display_name}`}
                       disabled={busy === m.user_id}
                       onClick={() => setCanUndo(m, !m.can_undo)}
-                      aria-pressed={m.can_undo}
-                      className={`pressable shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
-                        m.can_undo
-                          ? "bg-emerald-600 text-white"
-                          : "border border-line text-muted"
+                      className={`pressable relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+                        m.can_undo ? "bg-emerald-600" : "bg-line-strong"
                       }`}
                     >
-                      {busy === m.user_id ? "…" : m.can_undo ? "Can undo" : "Cannot undo"}
+                      <span
+                        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-soft transition-[left] duration-200 ${
+                          m.can_undo ? "left-[1.375rem]" : "left-0.5"
+                        }`}
+                      />
                     </button>
                   )}
                 </li>

@@ -152,7 +152,7 @@ button {
   to   { transform: none; }
 }
 @keyframes cellIn {
-  from { opacity: 0; transform: scale(0.82); }
+  from { opacity: 0; transform: scale(0.96); }
   to   { opacity: 1; transform: none; }
 }
 /* No `to` on purpose: the ring animates from empty to whatever
@@ -178,7 +178,7 @@ button {
 /* Calendar squares cascade in. The per-cell delay is set inline as --d so a
    month change replays the whole sweep. */
 .a-cell {
-  animation: cellIn 0.26s var(--ease-out) both;
+  animation: cellIn 0.2s var(--ease-out) both;
   animation-delay: var(--d, 0ms);
 }
 
@@ -270,6 +270,11 @@ button {
   }
 }
 
+.dash-cal {
+  container-type: inline-size;
+  container-name: dash-cal;
+}
+
 @media (min-width: 768px) {
   .dash-grid {
     grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
@@ -307,8 +312,14 @@ button {
 /* Square only while the grid is narrow. Once there is width to spare a square
    cell just becomes a tall one, so height is fixed instead and the cell is
    allowed to be wider than it is tall — that is what keeps six rows, the month
-   strip and the legend all on screen together. */
-@media (min-width: 640px) {
+   strip and the legend all on screen together.
+   
+   This is a container query, not a media query, on purpose: what decides
+   whether a square looks right is how wide the calendar actually is, not how
+   wide the screen is. A phone at browser zoom reports a wider viewport but the
+   calendar is still the same shape on screen, and a media query would flip the
+   layout underneath the reader for no reason. */
+@container dash-cal (min-width: 30rem) {
   .cal-cell {
     aspect-ratio: auto;
     height: 2.75rem;

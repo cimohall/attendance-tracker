@@ -457,7 +457,7 @@ export default function GroupDashboard() {
               return (
                 <button
                   key={`${month}-${view}-${cell.iso}`}
-                  style={{ "--d": `${i * 8}ms` } as React.CSSProperties}
+                  style={{ "--d": `${Math.min(i * 5, 160)}ms` } as React.CSSProperties}
                   onClick={() => setOpenDay(isOpen ? null : cell.iso)}
                   aria-label={formatLongDate(cell.iso)}
                   className={`a-cell tile cal-cell rounded-xl text-sm font-medium ${
