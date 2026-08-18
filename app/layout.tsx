@@ -6,7 +6,10 @@ import { THEME_INIT } from "@/lib/theme-script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "12th C Attendance",
+  title: {
+    default: "12th C Attendance",
+    template: "%s · 12th C Attendance",
+  },
   description: "Shared attendance tracker for class 12th C",
   manifest: "/manifest.json",
   appleWebApp: {
