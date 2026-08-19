@@ -139,6 +139,32 @@ export default function GroupDashboard() {
     if (me.student_id) setView(me.student_id);
   }, [loading, me]);
 
+  /**
+   * A mouse wheel only ever reports vertical movement, so over a horizontal
+   * strip it scrolls the page behind it and the strip never moves. Translate it.
+   *
+   * Depends on `loading` because the strip is not in the DOM during the first
+   * render — without that the ref is null, the listener is never attached, and
+   * nothing re-runs to fix it.
+   */
+  const nameStrip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = nameStrip.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      // A trackpad sends real sideways intent as deltaX — leave that alone.
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (el.scrollWidth <= el.clientWidth) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+
+    // Not passive: the whole point is to stop the page scrolling instead.
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [loading]);
+
   const isClass = view === "class";
   const student = isClass ? null : (students.find((s) => s.id === view) ?? null);
   const isOwner = me?.role === "owner";
@@ -404,6 +430,18 @@ export default function GroupDashboard() {
     if (!aNum && bNum) return 1;
     return a.name.localeCompare(b.name);
   });
+  /**
+   * You first, then register order. Yours is the calendar you open most, and
+   * the strip is wider than a phone screen — anywhere but first means scrolling
+   * to reach yourself every time.
+   */
+  const calendarPeople = me?.student_id
+    ? [
+        ...roster.filter((st) => st.id === me.student_id),
+        ...roster.filter((st) => st.id !== me.student_id),
+      ]
+    : roster;
+
   const statOf = new Map(stats.map((st) => [st.student_id, st]));
   const claimed = new Set(members.map((m) => m.student_id).filter(Boolean) as string[]);
 
@@ -458,7 +496,10 @@ export default function GroupDashboard() {
           </div>
 
           {/* Whose calendar — all names visible, nothing to open first. */}
-          <div className="no-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          <div
+            ref={nameStrip}
+            className="no-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1"
+          >
             <button
               onClick={() => { setView("class"); setOpenDay(null); }}
               className={`pressable hover-tint shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold ${
@@ -469,7 +510,7 @@ export default function GroupDashboard() {
             >
               Whole group
             </button>
-            {students.map((s) => (
+            {calendarPeople.map((s) => (
               <button
                 key={s.id}
                 onClick={() => { setView(s.id); setOpenDay(null); }}
