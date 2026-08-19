@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Built by `serwist build`, minified, and never edited by hand. Linting it
+    // buried the app's own findings under ~90 warnings from generated code.
+    "public/sw.js",
   ]),
   {
     rules: {

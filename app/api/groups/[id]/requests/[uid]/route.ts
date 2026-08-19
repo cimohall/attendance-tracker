@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { withAuth } from "@/lib/api/auth";
 import { requireOwner } from "@/lib/api/guards";
-import { json, notFound } from "@/lib/api/http";
+import { bad, json, notFound } from "@/lib/api/http";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const Body = z.object({
@@ -44,10 +44,26 @@ export const POST = withAuth<z.infer<typeof Body>, Params>(
       return json({ status: "rejected" });
     }
 
-    // Approve — this is the one place a membership is ever created
+    // Approve — this is the one place a membership is ever created.
+    //
+    // It has to be safe to press twice. It was not: the insert below ran every
+    // time, so a double-tap added the person to the roster a second time and
+    // the upsert then repointed the membership at the new row, orphaning the
+    // first. Reuse whatever this member is already linked to before creating.
     let studentId = body.studentId ?? null;
+
+    if (!studentId) {
+      const { data: already } = await admin
+        .from("group_members")
+        .select("student_id")
+        .eq("group_id", params.id)
+        .eq("user_id", params.uid)
+        .maybeSingle();
+      studentId = already?.student_id ?? null;
+    }
+
     if (!studentId && body.createStudent) {
-      const { data: student } = await admin
+      const { data: student, error } = await admin
         .from("students")
         .insert({
           group_id: params.id,
@@ -56,6 +72,17 @@ export const POST = withAuth<z.infer<typeof Body>, Params>(
         })
         .select()
         .single();
+
+      // Roll numbers are unique per group. Hitting that means this roll is
+      // already someone else's — say so, rather than quietly folding two
+      // people's attendance into one row.
+      if (error?.code === "23505") {
+        throw bad(
+          "roll_taken",
+          `Roll number ${request.roll_no} is already on this roster. Ask them to pick the right one, or link this person to the existing student.`,
+        );
+      }
+      if (error) throw error;
       studentId = student?.id ?? null;
     }
 

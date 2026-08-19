@@ -29,8 +29,7 @@ import type { AttStatus, DayType, Student } from "@/lib/types";
 
 /**
  * "class" shows the whole roster at once; any other value is a student id and
- * shows just that person. Class is the default because the first question this
- * screen answers is "who turned up today".
+ * shows just that person. You land on your own — see the effect that sets it.
  */
 type View = "class" | string;
 
@@ -124,6 +123,21 @@ export default function GroupDashboard() {
   useEffect(() => {
     if (!authLoading && !user) router.replace("/login");
   }, [authLoading, user, router]);
+
+  /**
+   * Land on your own calendar rather than the whole group.
+   *
+   * Opening a group, the first thing you want is your own attendance — the
+   * roster view answers "who turned up today", which is the second question.
+   * Runs once per mount: after that the choice is yours and switching months
+   * or marking a day must not yank the view back.
+   */
+  const landed = useRef(false);
+  useEffect(() => {
+    if (landed.current || loading || !me) return;
+    landed.current = true;
+    if (me.student_id) setView(me.student_id);
+  }, [loading, me]);
 
   const isClass = view === "class";
   const student = isClass ? null : (students.find((s) => s.id === view) ?? null);

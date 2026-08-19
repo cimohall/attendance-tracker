@@ -13,13 +13,17 @@ export async function requireMember(
   userId: string,
   groupId: string,
 ): Promise<GroupMember> {
-  const { data } = await supabaseAdmin()
+  const { data, error } = await supabaseAdmin()
     .from("group_members")
     .select("*")
     .eq("group_id", groupId)
     .eq("user_id", userId)
     .maybeSingle();
 
+  // A query that failed is not a question that was answered. Letting the error
+  // fall through would turn a database problem into a confident "you're not a
+  // member", which is a much harder thing to debug than a 500.
+  if (error) throw error;
   if (!data) throw forbidden("not_member", "You're not a member of this group");
   return data as GroupMember;
 }
@@ -30,11 +34,15 @@ export async function requireMember(
  * only way onto the list is a row inserted straight into the database.
  */
 export async function requireAppAdmin(userId: string): Promise<void> {
-  const { data } = await supabaseAdmin()
+  const { data, error } = await supabaseAdmin()
     .from("app_admins")
     .select("user_id")
     .eq("user_id", userId)
     .maybeSingle();
+
+  // See requireMember. This exact masking hid a missing table grant, which made
+  // every app admin — including the only one — look like an ordinary user.
+  if (error) throw error;
 
   if (!data) {
     throw forbidden(
