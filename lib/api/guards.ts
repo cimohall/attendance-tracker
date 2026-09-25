@@ -28,30 +28,6 @@ export async function requireMember(
   return data as GroupMember;
 }
 
-/**
- * App-wide authority. Checked against app_admins, a table with no RLS policies
- * at all, so the client can neither read who is on it nor add itself — the
- * only way onto the list is a row inserted straight into the database.
- */
-export async function requireAppAdmin(userId: string): Promise<void> {
-  const { data, error } = await supabaseAdmin()
-    .from("app_admins")
-    .select("user_id")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  // See requireMember. This exact masking hid a missing table grant, which made
-  // every app admin — including the only one — look like an ordinary user.
-  if (error) throw error;
-
-  if (!data) {
-    throw forbidden(
-      "not_app_admin",
-      "Only an app admin can mark non-teaching days",
-    );
-  }
-}
-
 export async function requireOwner(
   userId: string,
   groupId: string,

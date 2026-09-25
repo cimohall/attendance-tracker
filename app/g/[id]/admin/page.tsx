@@ -5,9 +5,10 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { api, ApiClientError } from "@/lib/api-client";
+import { WEEKLY_OFF_OPTIONS } from "@/lib/attendance";
 import { useSession } from "@/lib/hooks/useSession";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import type { Group, GroupMember, JoinRequest } from "@/lib/types";
+import { MEMBER_COLUMNS, type Group, type GroupMember, type JoinRequest, type WeeklyOff } from "@/lib/types";
 
 /** Switch with its purpose written above it, so neither the state nor what
  *  tapping will do has to be inferred from the control alone. */
@@ -65,7 +66,7 @@ export default function AdminPage() {
     const [g, r, m] = await Promise.all([
       supabase.from("groups").select("*").eq("id", id).maybeSingle(),
       supabase.from("join_requests").select("*").eq("group_id", id).eq("status", "pending"),
-      supabase.from("group_members").select("*").eq("group_id", id),
+      supabase.from("group_members").select(MEMBER_COLUMNS).eq("group_id", id),
     ]);
     setGroup((g.data as Group) ?? null);
     setRequests((r.data ?? []) as JoinRequest[]);
@@ -96,6 +97,18 @@ export default function AdminPage() {
     setError(null);
     try {
       await api.patch(`/api/groups/${id}/members/${m.user_id}`, patch);
+      await load();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "That didn't work");
+    }
+    setBusy(null);
+  }
+
+  async function setWeeklyOff(weeklyOff: WeeklyOff) {
+    setBusy("weekly-off");
+    setError(null);
+    try {
+      await api.patch(`/api/groups/${id}`, { weeklyOff });
       await load();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "That didn't work");
@@ -150,6 +163,39 @@ export default function AdminPage() {
         <p className="mt-2 text-xs text-muted">
           Sharing this code is safe — it can&apos;t let anyone straight in. Every
           request lands here for your approval first.
+        </p>
+      </section>
+
+      <section className="mt-8">
+        <h2 id="weekly-off-title" className="text-xs font-semibold uppercase tracking-wide text-muted">
+          Weekly off
+        </h2>
+        <div
+          role="radiogroup"
+          aria-labelledby="weekly-off-title"
+          className="a-fade-up mt-2 grid gap-1.5 rounded-2xl border border-line bg-card p-2 shadow-card sm:grid-cols-2"
+        >
+          {WEEKLY_OFF_OPTIONS.map((o) => {
+            const on = group.weekly_off === o.value;
+            return (
+              <button
+                key={o.value}
+                role="radio"
+                aria-checked={on}
+                disabled={busy === "weekly-off"}
+                onClick={() => !on && setWeeklyOff(o.value)}
+                className={`pressable-sm rounded-xl px-3 py-2.5 text-left text-sm font-medium disabled:opacity-60 ${
+                  on ? "bg-primary text-primary-contrast shadow-soft" : "hover:bg-card-2"
+                }`}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          These days never count towards anyone&apos;s percentage. Mark holidays and exams
+          from the calendar. Every change shows up in History.
         </p>
       </section>
 

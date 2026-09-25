@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* `dark:` follows the app's own toggle (data-theme), not the phone's system
+   setting. Without this, a phone in dark mode applied dark-theme text colours
+   on top of the light theme — pale text on pale backgrounds. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* ─────────────────────────────────────────────────────────────── palette
    Light is the default and the design target. Dark exists so the toggle
    has somewhere to go, and is derived from the same token names so no
@@ -13,7 +18,7 @@
   --border: #e4e8f2;
   --border-strong: #d3d9e8;
   --text: #141a29;
-  --muted: #6a7591;
+  --muted: #5d6883; /* 5:1 on every light surface (was 4.2:1 on the page background) */
   --primary: #4f46e5;
   --primary-hover: #4338ca;
   --primary-soft: #eef1ff;

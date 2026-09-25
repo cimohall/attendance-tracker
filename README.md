@@ -18,7 +18,7 @@ safety net rather than restrictions.
 2. **Project Settings → API** — copy the Project URL, the `anon` key and the
    `service_role` key
 3. **SQL Editor** → run each migration in `supabase/migrations/` **in order**
-   (`0001` → `0008`). Each one is safe to run more than once.
+   (`0001` → `0011`). Each one is safe to run more than once.
 
 ### 2. 🚨 Email — do not skip this
 
@@ -120,8 +120,9 @@ grep -rl "$SUPABASE_SERVICE_ROLE_KEY" .next/static/   # must be empty
 
 1. A **school day** is a date with at least one attendance record and no
    `class_days` marker on it
-2. **Weekly offs are a rule, not rows** — every Sunday and every second
-   Saturday, for all past and future dates, with nothing to maintain
+2. **Weekly offs are a rule, not rows** — each group picks one (Sundays;
+   Sundays and the second Saturday; Saturdays and Sundays; or none), and it covers
+   every past and future date with nothing to maintain
 3. **A `class_days` marker outranks everything** — a holiday or exam day leaves
    every student's denominator even if somebody marked attendance on it
 4. **Leave never enters the denominator**
@@ -134,7 +135,7 @@ Days nobody marked are excluded from the percentage but surfaced in the UI as
 "3 days not marked" — hiding them would make the number a quiet lie.
 
 The maths lives in one place, `attendance_summary()`, which both the in-group
-view and the cross-group leaderboard call, so the two can never disagree.
+view and the home-page leaderboard call, so the two can never disagree.
 
 ---
 
@@ -149,11 +150,11 @@ view and the cross-group leaderboard call, so the two can never disagree.
 | Per-student `edit_policy` | Who may change whose attendance |
 | Append-only audit log | Erasing history — the table has no UPDATE or DELETE policy |
 | Vandalism guard | Bulk sabotage. It counts only *overwrites of other people's already-filled* records, so marking a whole class never trips it |
-| CSP with a hashed inline script | Injected scripts. The theme script is hashed rather than allowed via `unsafe-inline` |
+| CSP `connect-src` | Data leaving for anywhere but Supabase, even if a script were injected (`script-src` needs `'unsafe-inline'` for the App Router; see `next.config.ts`) |
 
-Views, not permissive policies, are what expose cross-group data:
-`directory_students` lists names, roll numbers and totals and nothing else, so
-day-by-day attendance stays inside the group it belongs to.
+Nothing crosses group lines. The home-page leaderboard (`directory_students`)
+lists names, roll numbers and totals from the groups you belong to, and nothing
+else. Members' email addresses are not readable from the browser at all.
 
 Optional per group: `allowed_email_domain`, e.g. only `@school.edu.in`.
 
@@ -161,26 +162,20 @@ Optional per group: `allowed_email_domain`, e.g. only `@school.edu.in`.
 
 ## Roles
 
-| | Mark attendance | Approve joins | Holidays / exams | Read every group's audit |
-|---|---|---|---|---|
-| Member | ✓ (subject to each student's policy) | | | |
-| Group owner | ✓ | ✓ | | |
-| App admin | | | ✓ | ✓ |
+| | Mark attendance | Approve joins | Holidays, exams, weekly off |
+|---|---|---|---|
+| Member | ✓ (subject to each student's policy) | | |
+| Group owner | ✓ | ✓ | ✓ |
 
-A group has an owner and members, and nothing in between. The middle rank only
-ever existed so holidays and joins were not blocked on one person; holidays
-moved above the group entirely, which left it with too little to justify.
+A group has an owner and members, and nothing in between.
 
-Holidays and exams are the one write held above the group. They remove a day
-from every student's denominator at once, so leaving them with group owners
-would mean anyone who creates a group can inflate their own attendance by
-marking a month off. Group owners and admins still see the control, disabled,
-with the reason.
+Holidays, exams and the weekly off remove days from every student's denominator
+at once, so only the owner can set them, and every change is written to the
+group's History where all members can see it. (While Attenly served one school
+these sat with app admins; now each class runs its own calendar.)
 
-Everything else an app admin can do is read-only, and app admins are rows in
-`app_admins` — a table with no RLS policies at all, so the client can neither
-read who is on it nor add itself. The only way onto the list is an INSERT run
-against the database directly.
+There is no role above the owner. Attenly used to have app admins, from when it
+served one school; migration 0011 removed them.
 
 ---
 

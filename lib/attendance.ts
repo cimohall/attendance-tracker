@@ -1,4 +1,4 @@
-import type { AttStatus, DayType, StudentStats } from "./types";
+import type { AttStatus, DayType, StudentStats, WeeklyOff } from "./types";
 
 export const STATUS_META: Record<
   AttStatus,
@@ -185,27 +185,46 @@ export const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // ──────────────────────────────────────────────────────────────── weekly offs
 
+/** The choices a group owner has, in the order the settings page lists them. */
+export const WEEKLY_OFF_OPTIONS: { value: WeeklyOff; label: string }[] = [
+  { value: "sun", label: "Sundays" },
+  { value: "sun_2nd_sat", label: "Sundays and the second Saturday" },
+  { value: "sat_sun", label: "Saturdays and Sundays" },
+  { value: "none", label: "No weekly off" },
+];
+
 /**
- * School is closed every Sunday and every second Saturday.
+ * Whether the group's weekly rule makes this date a day off.
  *
- * This mirrors `is_weekly_off()` in the database exactly. It is a rule rather
- * than stored rows so it covers every past and future date with nothing to
- * maintain — but that also means the two copies must agree, or the calendar
- * and the percentage would tell different stories.
+ * This mirrors `is_weekly_off(rule, d)` in the database exactly (migration
+ * 0010). It is a rule rather than stored rows so it covers every past and future
+ * date with nothing to maintain — but that also means the two copies must agree,
+ * or the calendar and the percentage would tell different stories.
  *
  * getDay(): 0 = Sunday, 6 = Saturday. The Saturdays of a month fall on days
  * 1-7, 8-14, 15-21, 22-28, 29-31, so a Saturday dated 8..14 is the second one.
  */
-export function isWeeklyOff(iso: string): boolean {
+export function isWeeklyOff(iso: string, rule: WeeklyOff): boolean {
   const d = new Date(`${iso}T00:00:00`);
   const dow = d.getDay();
-  if (dow === 0) return true;
-  const dom = d.getDate();
-  return dow === 6 && dom >= 8 && dom <= 14;
+  switch (rule) {
+    case "none":
+      return false;
+    case "sun":
+      return dow === 0;
+    case "sat_sun":
+      return dow === 0 || dow === 6;
+    case "sun_2nd_sat": {
+      const dom = d.getDate();
+      return dow === 0 || (dow === 6 && dom >= 8 && dom <= 14);
+    }
+  }
 }
 
-export function weeklyOffLabel(iso: string): string {
-  return new Date(`${iso}T00:00:00`).getDay() === 0 ? "Sunday" : "Second Saturday";
+export function weeklyOffLabel(iso: string, rule: WeeklyOff): string {
+  const dow = new Date(`${iso}T00:00:00`).getDay();
+  if (dow === 0) return "Sunday";
+  return rule === "sun_2nd_sat" ? "Second Saturday" : "Saturday";
 }
 
 /** Muted on purpose — a routine weekly off should not shout like a holiday. */

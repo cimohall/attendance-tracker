@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { withAuth } from "@/lib/api/auth";
-import { requireAppAdmin, requireMember } from "@/lib/api/guards";
+import { requireOwner } from "@/lib/api/guards";
 import { bad, json } from "@/lib/api/http";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -29,18 +29,18 @@ function datesBetween(from: string, to: string): string[] {
 /**
  * Marks non-teaching days for a group (holidays, exams).
  *
- * App admins only — deliberately not the group's own owner.
+ * Group owner only.
  *
- * This is the one write that changes every student's denominator at once, so
- * whoever holds it can inflate a whole group's attendance by marking a month
- * as a holiday. Leaving it with group owners would mean anyone who creates a
- * group can do that to their own numbers, which is not a power a group should
- * be able to grant itself.
+ * This is the one write that changes every student's denominator at once, so it
+ * stays with one person, and every change is written to the group's History,
+ * where all members can see who marked which days.
+ *
+ * (It used to be app admins only, when Attenly served a single school. Now that
+ * any class can run its own group, only that group's owner knows its calendar.)
  */
 export const POST = withAuth(Body, async ({ user, body }) => {
   const admin = supabaseAdmin();
-  await requireAppAdmin(user.id);
-  const actor = await requireMember(user.id, body.groupId).catch(() => null);
+  const actor = await requireOwner(user.id, body.groupId);
 
   const to = body.to ?? body.from;
   if (to < body.from) throw bad("bad_range", "The end date is before the start date");
@@ -57,7 +57,7 @@ export const POST = withAuth(Body, async ({ user, body }) => {
       type: body.type,
       label: body.label ?? null,
       created_by: user.id,
-      created_by_name: actor?.display_name ?? "app admin",
+      created_by_name: actor.display_name,
     })),
     { onConflict: "group_id,date" },
   );
@@ -67,7 +67,7 @@ export const POST = withAuth(Body, async ({ user, body }) => {
     group_id: body.groupId,
     date: body.from,
     actor_id: user.id,
-    actor_name: actor?.display_name ?? "app admin",
+    actor_name: actor.display_name,
     action: "class_days_set",
     new_status: `${body.type} × ${dates.length} days${body.label ? ` (${body.label})` : ""}`,
   });
@@ -83,8 +83,7 @@ const DeleteBody = z.object({
 
 export const DELETE = withAuth(DeleteBody, async ({ user, body }) => {
   const admin = supabaseAdmin();
-  await requireAppAdmin(user.id);
-  const actor = await requireMember(user.id, body.groupId).catch(() => null);
+  const actor = await requireOwner(user.id, body.groupId);
 
   const to = body.to ?? body.from;
   const { error } = await admin
@@ -99,7 +98,7 @@ export const DELETE = withAuth(DeleteBody, async ({ user, body }) => {
     group_id: body.groupId,
     date: body.from,
     actor_id: user.id,
-    actor_name: actor?.display_name ?? "app admin",
+    actor_name: actor.display_name,
     action: "class_days_cleared",
   });
 

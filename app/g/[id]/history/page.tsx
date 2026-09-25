@@ -42,6 +42,7 @@ const ACTION_LABEL: Record<string, string> = {
   member_approved: "approved a member",
   class_days_set: "marked non-teaching days",
   class_days_cleared: "cleared a day marker",
+  weekly_off_set: "changed the weekly off",
   policy_changed: "changed a privacy setting",
   bulk_change_warning: "was warned about bulk changes",
 };

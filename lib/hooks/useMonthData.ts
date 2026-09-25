@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { isWeeklyOff, monthRange } from "@/lib/attendance";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import type { Attendance, ClassDay } from "@/lib/types";
+import type { Attendance, ClassDay, WeeklyOff } from "@/lib/types";
 
 export type MonthData = {
   /** Every record in the month, for building per-day class totals. */
@@ -24,7 +24,7 @@ export type MonthData = {
  * request per day. Reads go straight to Postgres under RLS; writes never
  * happen here.
  */
-export function useMonthData(groupId: string, month: string): MonthData {
+export function useMonthData(groupId: string, month: string, weeklyOff: WeeklyOff): MonthData {
   const [attendance, setAttendance] = useState<Attendance[]>([]);
   const [days, setDays] = useState<ClassDay[]>([]);
   // Which month the state currently holds. Deriving `loading` from this
@@ -108,10 +108,10 @@ export function useMonthData(groupId: string, month: string): MonthData {
   const sessionDays = useMemo(() => {
     const s = new Set<string>();
     for (const a of attendance) {
-      if (!classDays.has(a.date) && !isWeeklyOff(a.date)) s.add(a.date);
+      if (!classDays.has(a.date) && !isWeeklyOff(a.date, weeklyOff)) s.add(a.date);
     }
     return s;
-  }, [attendance, classDays]);
+  }, [attendance, classDays, weeklyOff]);
 
   return {
     records: attendance,

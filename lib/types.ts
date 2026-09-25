@@ -5,6 +5,9 @@ export type MemberRole = "owner" | "admin" | "member";
 export type ReqStatus = "pending" | "approved" | "rejected";
 export type CorrStatus = "pending" | "accepted" | "rejected";
 
+/** Which weekdays a group never has class. Mirrors is_weekly_off() in migration 0010. */
+export type WeeklyOff = "sun" | "sun_2nd_sat" | "sat_sun" | "none";
+
 export type Group = {
   id: string;
   name: string;
@@ -13,6 +16,7 @@ export type Group = {
   leave_rule: "exclude" | "present" | "absent";
   allowed_email_domain: string | null;
   reminder_hour_utc: number | null;
+  weekly_off: WeeklyOff;
   created_by: string;
   created_at: string;
 };
@@ -31,13 +35,20 @@ export type GroupMember = {
   group_id: string;
   user_id: string;
   display_name: string;
-  email: string | null;
+  /** Server only: the browser is not allowed to read this column (migration 0010). */
+  email?: string | null;
   student_id: string | null;
   role: MemberRole;
   /** Owner-granted permission to undo from History. Owners always may. */
   can_undo: boolean;
   joined_at: string;
 };
+
+/**
+ * The group_members columns the browser may read. `select("*")` would fail,
+ * because `email` is deliberately not granted to signed-in users.
+ */
+export const MEMBER_COLUMNS = "group_id, user_id, display_name, student_id, role, joined_at, can_undo";
 
 export type JoinRequest = {
   id: string;
@@ -112,9 +123,9 @@ export type StudentStats = {
 };
 
 /**
- * `directory_students` view — the cross-group, read-only surface. Only the
- * columns named in that view exist here; emails, join codes and edit history
- * are deliberately not part of it.
+ * `directory_students` view — the leaderboard across the groups you belong to
+ * (migration 0010 limited it to those). Only the columns named in that view
+ * exist here; emails, join codes and edit history are deliberately not part of it.
  */
 export type DirectoryStudent = {
   student_id: string;
@@ -129,20 +140,10 @@ export type DirectoryStudent = {
   pct: number | null;
 };
 
-/** `admin_groups` / `admin_audit` views — rows only for app admins. */
-export type AdminGroup = {
-  id: string;
-  name: string;
-  created_at: string;
-  member_count: number;
-  student_count: number;
-  record_count: number;
-};
-
+/** One row of a group's `attendance_log` (its History). */
 export type AuditEntry = {
   id: number;
   group_id: string;
-  group_name?: string;
   student_id?: string | null;
   student_name: string | null;
   date: string | null;
@@ -153,11 +154,3 @@ export type AuditEntry = {
   at: string;
 };
 
-/** `admin_people` view — rows only for app admins. */
-export type AdminPerson = {
-  user_id: string;
-  display_name: string;
-  email: string | null;
-  group_count: number;
-  is_app_admin: boolean;
-};

@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase/client";
-import type {
-  Correction,
-  Group,
-  GroupMember,
-  Student,
-  StudentStats,
+import {
+  MEMBER_COLUMNS,
+  type Correction,
+  type Group,
+  type GroupMember,
+  type Student,
+  type StudentStats,
 } from "@/lib/types";
 
 export type GroupData = {
@@ -19,8 +20,6 @@ export type GroupData = {
   stats: StudentStats[];
   /** Unresolved correction requests in this group. */
   corrections: Correction[];
-  /** App-wide admin: the only people who may mark holidays and exams. */
-  isAppAdmin: boolean;
   loading: boolean;
   reload: () => Promise<void>;
 };
@@ -38,16 +37,15 @@ export function useGroupData(groupId: string, userId?: string): GroupData {
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [stats, setStats] = useState<StudentStats[]>([]);
   const [corrections, setCorrections] = useState<Correction[]>([]);
-  const [isAppAdmin, setIsAppAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
     const supabase = supabaseBrowser();
 
-    const [g, s, m, st, cor, appAdmin] = await Promise.all([
+    const [g, s, m, st, cor] = await Promise.all([
       supabase.from("groups").select("*").eq("id", groupId).maybeSingle(),
       supabase.from("students").select("*").eq("group_id", groupId).order("name"),
-      supabase.from("group_members").select("*").eq("group_id", groupId),
+      supabase.from("group_members").select(MEMBER_COLUMNS).eq("group_id", groupId),
       supabase.from("student_stats").select("*").eq("group_id", groupId),
       supabase
         .from("corrections")
@@ -55,7 +53,6 @@ export function useGroupData(groupId: string, userId?: string): GroupData {
         .eq("group_id", groupId)
         .eq("status", "pending")
         .order("created_at", { ascending: false }),
-      supabase.rpc("is_app_admin"),
     ]);
 
     setGroup((g.data as Group) ?? null);
@@ -63,7 +60,6 @@ export function useGroupData(groupId: string, userId?: string): GroupData {
     setMembers((m.data ?? []) as GroupMember[]);
     setStats((st.data ?? []) as StudentStats[]);
     setCorrections((cor.data ?? []) as Correction[]);
-    setIsAppAdmin(appAdmin.data === true);
     setLoading(false);
   }, [groupId]);
 
@@ -112,5 +108,5 @@ export function useGroupData(groupId: string, userId?: string): GroupData {
 
   const me = members.find((m) => m.user_id === userId) ?? null;
 
-  return { group, students, members, me, stats, corrections, isAppAdmin, loading, reload };
+  return { group, students, members, me, stats, corrections, loading, reload };
 }

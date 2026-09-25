@@ -80,7 +80,7 @@ def api(path, method="POST", body=None, token=None):
 
 # ───────────────────────────────────────────────────────── public surface
 print("\n[ public pages ]")
-for p in ["/", "/login", "/admin"]:
+for p in ["/", "/login", "/privacy"]:
     st, _ = req(f"{SITE}{p}")
     check(f"GET {p}", st == 200, f"got {st}")
 
@@ -90,7 +90,7 @@ for ep in ["/api/attendance", "/api/class-days", "/api/corrections", "/api/group
     check(f"POST {ep} without a session", st == 401, f"got {st}")
 
 print("\n[ anon key cannot read or write ]")
-for t in ["students", "attendance", "groups", "attendance_log", "app_admins"]:
+for t in ["students", "attendance", "groups", "attendance_log", "group_members"]:
     st, b = sb(f"{t}?select=*&limit=1", key=ANON)
     denied = st in (401, 403) or (isinstance(b, dict) and b.get("code") == "42501")
     check(f"anon SELECT {t}", denied, f"got {st} {str(b)[:60]}")
@@ -223,30 +223,27 @@ if cid:
     check("accepted correction wrote the value",
           bool(rec) and rec[0]["status"] == "present", str(rec)[:60])
 
-# ───────────────────────────────────────────────────────── admin-only actions
-print("\n[ admin-only actions ]")
+# ───────────────────────────────────────────────────────── owner-only actions
+print("\n[ owner-only actions ]")
 st, _ = api("/api/class-days", body={"groupId": gid, "from": days[1], "type": "holiday"},
             token=member_tok)
 check("member cannot mark a holiday", st == 403, f"got {st}")
 
-# Holidays are app-level now: even the group's own owner is refused, which is
-# what stops a group inflating its own percentages.
+# Each group runs its own calendar: the owner marks holidays and exams.
 st, _ = api("/api/class-days", body={"groupId": gid, "from": days[1], "type": "holiday"},
             token=owner_tok)
-check("group owner cannot mark a holiday either", st == 403, f"got {st}")
+check("owner marks a holiday", st == 200, f"got {st}")
+st, _ = api("/api/class-days", "DELETE", {"groupId": gid, "from": days[1]}, token=owner_tok)
+check("owner clears it again", st == 200, f"got {st}")
 
-st, _ = api(f"/api/groups/{gid}/members/{member_id}", "PATCH", {"role": "admin"}, token=member_tok)
-check("member cannot promote themselves", st == 403, f"got {st}")
+st, _ = api(f"/api/groups/{gid}", "PATCH", {"weeklyOff": "sat_sun"}, token=member_tok)
+check("member cannot change the weekly off", st == 403, f"got {st}")
+st, r = api(f"/api/groups/{gid}", "PATCH", {"weeklyOff": "sat_sun"}, token=owner_tok)
+check("owner changes the weekly off",
+      st == 200 and ((r or {}).get("group") or {}).get("weekly_off") == "sat_sun", f"got {st} {str(r)[:70]}")
 
-st, _ = api(f"/api/groups/{gid}/members/{member_id}", "PATCH", {"role": "admin"}, token=owner_tok)
-check("owner promotes member to admin", st == 200, f"got {st}")
-
-st, _ = api("/api/class-days", body={"groupId": gid, "from": days[2], "type": "exam"},
-            token=member_tok)
-check("promoted group admin still cannot mark a day", st == 403, f"got {st}")
-
-st, _ = api(f"/api/groups/{gid}/members/{member_id}", "PATCH", {"role": "owner"}, token=owner_tok)
-check("owner role cannot be handed out", st == 400, f"got {st}")
+st, _ = api(f"/api/groups/{gid}/members/{member_id}", "PATCH", {"canUndo": True}, token=member_tok)
+check("member cannot grant themselves undo", st == 403, f"got {st}")
 
 # ───────────────────────────────────────────────────────── undo
 print("\n[ undo permission ]")
@@ -263,17 +260,20 @@ st, r = api("/api/attendance/undo", body={"groupId": gid, "logId": log_id}, toke
 check("granted member can undo", st == 200, f"got {st} {str(r)[:70]}")
 
 # ───────────────────────────────────────────────────────── directory
-print("\n[ leaderboard exposes totals only ]")
+print("\n[ nothing crosses group lines ]")
 outsider_id, outsider_tok, _ = make_user("outsider")
 st, dir_rows = sb("directory_students?select=name,roll_no,pct", key=ANON, token=outsider_tok)
-check("outsider sees the leaderboard", isinstance(dir_rows, list) and len(dir_rows) > 0,
-      str(dir_rows)[:70])
+check("outsider's leaderboard shows no one from other groups", dir_rows == [], str(dir_rows)[:70])
+st, mine = sb(f"directory_students?group_id=eq.{gid}&select=name", key=ANON, token=member_tok)
+check("member's leaderboard shows their own group", isinstance(mine, list) and len(mine) >= 2,
+      str(mine)[:70])
 st, leak = sb("directory_attendance?select=*&limit=1", key=ANON, token=outsider_tok)
 check("outsider cannot read day-by-day",
       isinstance(leak, dict) and leak.get("code") in ("42P01", "PGRST205", "42501"),
       str(leak)[:70])
-st, adm = sb("admin_audit?select=*&limit=1", key=ANON, token=outsider_tok)
-check("outsider sees no audit", adm == [], str(adm)[:70])
+st, emails = sb(f"group_members?group_id=eq.{gid}&select=email", key=ANON, token=member_tok)
+check("members cannot read each other's email",
+      isinstance(emails, dict) and emails.get("code") == "42501", str(emails)[:70])
 st, seen = sb(f"attendance?group_id=eq.{gid}&select=id", key=ANON, token=outsider_tok)
 check("outsider sees no attendance rows", seen == [], str(seen)[:70])
 

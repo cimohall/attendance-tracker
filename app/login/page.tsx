@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -44,7 +45,7 @@ export default function LoginPage() {
 
     setBusy(false);
     if (error) setError(error.message);
-    else router.push("/");
+    else router.push("/home");
   }
 
   return (
@@ -128,6 +129,14 @@ export default function LoginPage() {
             {error}
           </p>
         )}
+
+        <p className="mt-5 text-center text-xs leading-relaxed text-muted">
+          By continuing you agree to how Attenly uses your data, explained in the{" "}
+          <Link href="/privacy" className="font-medium text-foreground underline underline-offset-2">
+            privacy notice
+          </Link>
+          . Under 18? Please ask a parent or guardian first.
+        </p>
       </div>
     </main>
   );

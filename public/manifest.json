@@ -2,7 +2,7 @@
   "name": "Attenly",
   "short_name": "Attenly",
   "description": "Track your class attendance together",
-  "start_url": "/",
+  "start_url": "/home",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

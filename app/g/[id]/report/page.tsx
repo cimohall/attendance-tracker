@@ -35,7 +35,8 @@ export default function ReportPage() {
   const [month, setMonth] = useState(() => monthKey(today));
 
   const { group, students, stats, loading } = useGroupData(id, user?.id);
-  const { byStudentDate, classDays } = useMonthData(id, month);
+  const weeklyOff = group?.weekly_off ?? "sun";
+  const { byStudentDate, classDays } = useMonthData(id, month, weeklyOff);
 
   const days = useMemo(
     () => buildMonthGrid(month).filter((c) => c.inMonth),
@@ -145,7 +146,7 @@ export default function ReportPage() {
                   Name
                 </th>
                 {days.map((d) => {
-                  const off = classDays.has(d.iso) || isWeeklyOff(d.iso);
+                  const off = classDays.has(d.iso) || isWeeklyOff(d.iso, weeklyOff);
                   return (
                     <th
                       key={d.iso}
@@ -172,7 +173,7 @@ export default function ReportPage() {
                     </td>
                     <td className="whitespace-nowrap border border-line px-2 py-1">{s.name}</td>
                     {days.map((d) => {
-                      const off = classDays.has(d.iso) || isWeeklyOff(d.iso);
+                      const off = classDays.has(d.iso) || isWeeklyOff(d.iso, weeklyOff);
                       const rec = byStudentDate.get(`${s.id}|${d.iso}`);
                       return (
                         <td
@@ -206,7 +207,7 @@ export default function ReportPage() {
         </div>
 
         <p className="mt-3 text-[10px] text-muted">
-          Sundays and second Saturdays are non-teaching days and are excluded from every
+          Weekly offs, holidays and exams are non-teaching days and are excluded from every
           percentage. Blank cells are days nobody recorded.
         </p>
       </section>

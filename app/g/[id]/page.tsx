@@ -97,11 +97,12 @@ export default function GroupDashboard() {
     me,
     stats,
     corrections,
-    isAppAdmin,
     loading,
     reload: reloadGroup,
   } = useGroupData(id, user?.id);
-  const { records, byStudentDate, classDays, sessionDays, reload } = useMonthData(id, month);
+  // Each group sets its own weekly off; "sun" only until the group has loaded.
+  const weeklyOff = group?.weekly_off ?? "sun";
+  const { records, byStudentDate, classDays, sessionDays, reload } = useMonthData(id, month, weeklyOff);
 
   /** Requests waiting on ME — nobody else can act on these. */
   const myRequests = me?.student_id
@@ -278,7 +279,7 @@ export default function GroupDashboard() {
     return (iso: string): Cell => {
       const day = classDays.get(iso);
       if (day) return { kind: "dayType", type: day.type };
-      if (isWeeklyOff(iso)) return { kind: "weeklyOff" };
+      if (isWeeklyOff(iso, weeklyOff)) return { kind: "weeklyOff" };
 
       if (isClass) {
         const c = perDay.get(iso);
@@ -290,7 +291,7 @@ export default function GroupDashboard() {
       if (sessionDays.has(iso)) return { kind: "unmarked" };
       return { kind: "empty" };
     };
-  }, [classDays, perDay, statusFor, sessionDays, view, isClass]);
+  }, [classDays, weeklyOff, perDay, statusFor, sessionDays, view, isClass]);
 
   const summary = useMemo(() => {
     let present = 0, absent = 0, leave = 0, offDays = 0, unmarked = 0;
@@ -400,7 +401,7 @@ export default function GroupDashboard() {
           <p className="text-muted">
             This group doesn&apos;t exist — or you&apos;re not a member yet.
           </p>
-          <Link href="/" className="mt-3 inline-block font-medium text-primary">
+          <Link href="/home" className="mt-3 inline-block font-medium text-primary">
             Back to groups
           </Link>
         </div>
@@ -409,7 +410,7 @@ export default function GroupDashboard() {
   }
 
   const openMarker = openDay ? classDays.get(openDay) : null;
-  const openIsWeeklyOff = openDay ? isWeeklyOff(openDay) : false;
+  const openIsWeeklyOff = openDay ? isWeeklyOff(openDay, weeklyOff) : false;
   const sheetStudents: Student[] = isClass ? students : student ? [student] : [];
 
   const navLinks = [
@@ -450,7 +451,7 @@ export default function GroupDashboard() {
       <header className="a-fade-up flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <Link
-            href="/"
+            href="/home"
             className="inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-foreground"
           >
             <span aria-hidden="true">←</span> Groups
@@ -905,7 +906,7 @@ export default function GroupDashboard() {
                 <p className="mt-1 text-xs text-muted">
                   Excluded from everyone&apos;s percentage.
                 </p>
-                {isAppAdmin ? (
+                {isOwner ? (
                   <button
                     disabled={busy !== null}
                     onClick={clearDayType}
@@ -915,19 +916,19 @@ export default function GroupDashboard() {
                   </button>
                 ) : (
                   <p className="mt-3 text-[11px] text-muted">
-                    Only the app admins can change this day.
+                    Only the group owner can change this day.
                   </p>
                 )}
               </div>
             ) : openIsWeeklyOff ? (
               <div className="mt-4">
                 <p className="text-sm">
-                  <span className="font-semibold">{weeklyOffLabel(openDay)}</span> — school is
-                  closed.
+                  <span className="font-semibold">{weeklyOffLabel(openDay, weeklyOff)}</span> — a weekly
+                  off for this group.
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  Every Sunday and second Saturday is off automatically, so these days never
-                  count towards anyone&apos;s percentage.
+                  The group owner chose these weekly offs, so these days never count towards
+                  anyone&apos;s percentage.
                 </p>
               </div>
             ) : (
@@ -988,32 +989,26 @@ export default function GroupDashboard() {
                 </div>
 
                 {/* Marking a day off changes every student's denominator at
-                    once, so it sits with app admins rather than with whoever
-                    happens to own the group. Group admins still see the
-                    control, greyed out, with the reason — hiding it entirely
-                    would just look like a missing feature. */}
-                {(isAppAdmin || isOwner) && (
+                    once, so only the owner can do it, and every change lands in
+                    the group's History where all members can see it. */}
+                {isOwner && (
                   <div className="mt-3 shrink-0 border-t border-line pt-3">
                     <p className="text-xs text-muted">Mark this day for everyone:</p>
                     <div className="mt-2 grid grid-cols-2 gap-2">
                       {(["holiday", "exam"] as DayType[]).map((t) => (
                         <button
                           key={t}
-                          disabled={!isAppAdmin || busy !== null}
+                          disabled={busy !== null}
                           onClick={() => setDayType(t)}
-                          title={isAppAdmin ? undefined : "Only app admins can set this"}
                           className="pressable hover-lift rounded-xl border border-line py-2 text-xs font-medium hover:border-line-strong disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line"
                         >
                           {DAY_TYPE_META[t].label}
                         </button>
                       ))}
                     </div>
-                    {!isAppAdmin && (
-                      <p className="mt-2 text-[11px] text-muted">
-                        Holidays and exams are set by the app admins, so one group
-                        can&apos;t change its own percentages. Ask them to add the day.
-                      </p>
-                    )}
+                    <p className="mt-2 text-[11px] text-muted">
+                      Everyone in the group can see this change in History.
+                    </p>
                   </div>
                 )}
               </>
