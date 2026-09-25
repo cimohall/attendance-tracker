@@ -1,0 +1,36 @@
+# Supabase pauses a free project after 7 days without activity. Attenly's landing
+# page never touches the database, so a quiet week would pause it, and the next
+# person to sign up would find login broken until someone restores it by hand.
+#
+# Every two days this makes one tiny, read-only database call: it asks whether a
+# date is a weekly off. No data is read or written. It uses the public anon key
+# (the same one the browser already has), stored as repository secrets.
+
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 3 */2 * *" # 03:17 UTC every other day
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping the database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          status=$(curl -s -o /tmp/reply -w "%{http_code}" \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/is_weekly_off" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"rule":"sun","d":"2026-01-04"}')
+          echo "HTTP $status: $(cat /tmp/reply)"
+          # 2026-01-04 is a Sunday, so a healthy database answers true.
+          test "$status" = "200" && grep -q true /tmp/reply
